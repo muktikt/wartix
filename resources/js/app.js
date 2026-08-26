@@ -1,7 +1,6 @@
 import './bootstrap';
 import Alpine from 'alpinejs';
 import collapse from '@alpinejs/collapse';
-import './echo';
 import { initGlobalConfirmInterceptors, showConfirmPopup, showToast } from './swal';
 
 Alpine.plugin(collapse);

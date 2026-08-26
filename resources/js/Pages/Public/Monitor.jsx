@@ -5,24 +5,29 @@ export default function Monitor({ logs: initialLogs = [] }) {
     const [logs, setLogs] = useState(initialLogs);
 
     useEffect(() => {
-        if (window.Echo) {
-            const channel = window.Echo.channel('success-monitor-public')
-                .listen('.success.log.created', (data) => {
-                    const newLog = {
-                        email: data.publicData?.email ?? 'us***@example.com',
-                        event: data.publicData?.event ?? '-',
-                        phase: data.publicData?.phase ?? '-',
-                        category: data.publicData?.category ?? '-',
-                        qty: data.publicData?.qty ?? 1,
-                        time: 'baru saja',
-                    };
-                    setLogs((prev) => [newLog, ...prev]);
-                });
+        let channel = null;
+        import('../../echo').then(() => {
+            if (window.Echo) {
+                channel = window.Echo.channel('success-monitor-public')
+                    .listen('.success.log.created', (data) => {
+                        const newLog = {
+                            email: data.publicData?.email ?? 'us***@example.com',
+                            event: data.publicData?.event ?? '-',
+                            phase: data.publicData?.phase ?? '-',
+                            category: data.publicData?.category ?? '-',
+                            qty: data.publicData?.qty ?? 1,
+                            time: 'baru saja',
+                        };
+                        setLogs((prev) => [newLog, ...prev]);
+                    });
+            }
+        });
 
-            return () => {
+        return () => {
+            if (channel) {
                 channel.stopListening('.success.log.created');
-            };
-        }
+            }
+        };
     }, []);
 
     return (

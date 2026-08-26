@@ -62,10 +62,10 @@ export default function PublicLayout({ children, title, description, hideNav = f
                     {/* Logo & Divider */}
                     <div className="flex items-center gap-3">
                         <Link href={route('home')} className="flex items-center gap-2">
-                            <img src="/images/logo-w.png" alt="Warindong" width="180" height="36" className="h-8 sm:h-9 w-auto max-w-[180px] object-contain" />
+                            <img src="/images/logo-w.png" alt="Warindong" width="36" height="36" className="h-8 sm:h-9 w-auto max-w-[36px] object-contain" />
                         </Link>
                         <div className="h-4 w-px bg-gray-200"></div>
-                        <span className="text-[11px] font-medium text-gray-400 tracking-tight">Warindong</span>
+                        <span className="text-[11px] font-medium text-slate-500 tracking-tight">Warindong</span>
                     </div>
 
                     {/* Nav Links (Desktop) */}
@@ -185,7 +185,7 @@ export default function PublicLayout({ children, title, description, hideNav = f
                                 </p>
                             </div>
                             <div>
-                                <h4 className="text-xs font-semibold text-white uppercase tracking-wider mb-3">Product</h4>
+                                <h3 className="text-xs font-semibold text-white uppercase tracking-wider mb-3">Product</h3>
                                 <ul className="space-y-2 text-xs">
                                     <li><Link href={route('events.index')} className="hover:text-white transition-colors duration-200">Events</Link></li>
                                     <li><a href={`${route('home')}#monitor`} className="hover:text-white transition-colors duration-200">Realtime Monitor</a></li>
@@ -194,7 +194,7 @@ export default function PublicLayout({ children, title, description, hideNav = f
                                 </ul>
                             </div>
                             <div>
-                                <h4 className="text-xs font-semibold text-white uppercase tracking-wider mb-3">Community</h4>
+                                <h3 className="text-xs font-semibold text-white uppercase tracking-wider mb-3">Community</h3>
                                 <ul className="space-y-2 text-xs">
                                     <li><a href={TELEGRAM_LINK} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors duration-200">Telegram Channel</a></li>
                                     <li><a href={WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors duration-200">WhatsApp Group</a></li>
@@ -205,7 +205,7 @@ export default function PublicLayout({ children, title, description, hideNav = f
                                 </ul>
                             </div>
                             <div>
-                                <h4 className="text-xs font-semibold text-white uppercase tracking-wider mb-3">Legal</h4>
+                                <h3 className="text-xs font-semibold text-white uppercase tracking-wider mb-3">Legal</h3>
                                 <ul className="space-y-2 text-xs">
                                     <li><a href="#" className="hover:text-white transition-colors duration-200">Terms of Service</a></li>
                                     <li><a href="#" className="hover:text-white transition-colors duration-200">Privacy Policy</a></li>
@@ -227,6 +227,8 @@ export default function PublicLayout({ children, title, description, hideNav = f
                     href={TELEGRAM_LINK}
                     target="_blank"
                     rel="noopener noreferrer"
+                    aria-label="Chat via Telegram Channel"
+                    title="Chat via Telegram Channel"
                     className="fixed bottom-6 right-6 w-12 h-12 bg-[#229ED9] hover:bg-[#1e8dcc] text-white rounded-full flex items-center justify-center shadow-lg hover:shadow-xl transition-all duration-300 z-50 float-btn-glow hover:scale-110 btn-press"
                 >
                     <TelegramIcon className="w-6 h-6" />

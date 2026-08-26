@@ -61,27 +61,27 @@ export default function Home({ stats, activeEvents, recentSuccess }) {
                 <div className="relative z-10 max-w-7xl mx-auto grid md:grid-cols-2 gap-8 md:gap-10 items-start">
                     <div>
                         <div className="flex flex-wrap gap-2 mb-5">
-                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-[#4F46E5]/10 border border-[#4F46E5]/20 text-[#4F46E5] px-3.5 py-1.5 rounded-full animate-fade-in-down shadow-xs">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-[#4F46E5]/10 border border-[#4F46E5]/20 text-[#4F46E5] px-3.5 py-1.5 rounded-full shadow-xs">
                                 Priority Access
                             </span>
-                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-[#7C3AED]/10 border border-[#7C3AED]/20 text-[#7C3AED] px-3.5 py-1.5 rounded-full animate-fade-in-down anim-delay-100 shadow-xs">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-[#7C3AED]/10 border border-[#7C3AED]/20 text-[#7C3AED] px-3.5 py-1.5 rounded-full shadow-xs">
                                 Ticket Assistance
                             </span>
-                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-700 px-3.5 py-1.5 rounded-full animate-fade-in-down anim-delay-200 shadow-xs">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-700 px-3.5 py-1.5 rounded-full shadow-xs">
                                 Realtime Monitoring
                             </span>
                         </div>
 
-                        <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-[#0F172A] leading-tight mb-4 animate-fade-in-down anim-delay-150">
+                        <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-[#0F172A] leading-tight mb-4">
                             Priority Ticket Assistance<br />
-                            <span className="bg-gradient-to-r from-[#4F46E5] to-[#7C3AED] bg-clip-text text-transparent animate-text-shine block sm:inline mt-1 sm:mt-0">for High-Demand Events</span>
+                            <span className="bg-gradient-to-r from-[#4F46E5] to-[#7C3AED] bg-clip-text text-transparent block sm:inline mt-1 sm:mt-0">for High-Demand Events</span>
                         </h1>
 
-                        <p className="text-[#64748B] text-sm sm:text-base leading-relaxed mb-8 max-w-md animate-fade-in anim-delay-300">
+                        <p className="text-[#64748B] text-sm sm:text-base leading-relaxed mb-8 max-w-md">
                             Warindong membantu kamu mendapatkan tiket konser, festival, dan fanmeeting impian dengan layanan Ticket Assistance, Realtime Monitoring, dan notifikasi langsung via Telegram.
                         </p>
 
-                        <div className="flex flex-col sm:flex-row gap-3 animate-fade-in anim-delay-450">
+                        <div className="flex flex-col sm:flex-row gap-3">
                             <a href="#active-events" className="w-full sm:w-auto text-center justify-center inline-flex items-center gap-2 bg-gradient-to-r from-[#4F46E5] to-[#7C3AED] hover:opacity-95 text-white font-semibold text-sm px-6 py-3 rounded-xl transition-all duration-300 shadow-md shadow-[#4F46E5]/20 hover-lift hover:shadow-lg hover:shadow-[#4F46E5]/30 btn-press">
                                 View Active Events
                             </a>
@@ -91,14 +91,14 @@ export default function Home({ stats, activeEvents, recentSuccess }) {
                         </div>
                     </div>
 
-                    <div className="flex justify-center md:justify-end animate-scale-in anim-delay-150">
+                    <div className="flex justify-center md:justify-end">
                         <div className="w-full max-w-sm flex flex-col gap-4">
                             <div className="bg-[#FFFFFF] border border-[#E2E8F0] rounded-2xl p-5 w-full shadow-xl hover-glow transition-all duration-300">
                                 <div className="flex items-center justify-between mb-4">
                                     <div className="flex items-center gap-2">
                                         <span className="text-sm font-semibold text-[#0F172A]">Preview Realtime Monitor</span>
                                     </div>
-                                    <span className="flex items-center gap-1 text-xs text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full font-medium border border-emerald-100">
+                                    <span className="flex items-center gap-1 text-xs text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-medium border border-emerald-200">
                                         <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full live-indicator"></span>
                                         Live
                                     </span>
@@ -124,7 +124,7 @@ export default function Home({ stats, activeEvents, recentSuccess }) {
                                             </div>
                                         </div>
                                     )) : (
-                                        <div className="rounded-xl border border-dashed border-[#E2E8F0] bg-[#F8FAFC] px-3 py-6 text-center text-xs text-[#64748B]">
+                                        <div className="rounded-xl border border-dashed border-[#E2E8F0] bg-[#F8FAFC] px-3 py-6 text-center text-xs text-slate-500">
                                             Belum ada data sukses untuk ditampilkan.
                                         </div>
                                     )}
@@ -151,10 +151,10 @@ export default function Home({ stats, activeEvents, recentSuccess }) {
                                         <svg className="w-3.5 h-3.5 fill-current transition-transform duration-300 group-hover:scale-110" viewBox="0 0 24 24"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.98-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.07-1.3 1.8-.24.84-.06 1.77.47 2.46.58.78 1.52 1.25 2.49 1.25.75-.01 1.48-.28 2.05-.76.77-.63 1.22-1.6 1.24-2.61.02-4.52.01-9.04.01-13.56z" /></svg>
                                     </a>
                                     <a href={INSTAGRAM_LINK} target="_blank" rel="noopener noreferrer" className="group flex items-center justify-center w-9 h-9 rounded-full bg-white border border-gray-200 text-gray-500 hover:text-white hover:bg-gradient-to-tr hover:from-[#f09433] hover:via-[#dc2743] hover:to-[#bc1888] hover:border-transparent transition-all duration-300 hover:scale-110 hover:-translate-y-0.5 shadow-sm hover:shadow-md hover:shadow-pink-500/20 active:scale-95 btn-press" title="Instagram">
-                                        <svg className="w-4 h-4 fill-current transition-transform duration-300 group-hover:scale-110" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" /></svg>
+                                        <svg className="w-4 h-4 fill-current transition-transform duration-300 group-hover:scale-110" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.449-1.44z" /></svg>
                                     </a>
                                     <a href={THREADS_LINK} target="_blank" rel="noopener noreferrer" className="group flex items-center justify-center w-9 h-9 rounded-full bg-white border border-gray-200 text-gray-500 hover:text-white hover:bg-black hover:border-black transition-all duration-300 hover:scale-110 hover:-translate-y-0.5 shadow-sm hover:shadow-md hover:shadow-black/20 active:scale-95 btn-press" title="Threads">
-                                        <i className="fa-brands fa-threads text-sm transition-transform duration-300 group-hover:scale-110"></i>
+                                        <svg className="w-3.5 h-3.5 fill-current transition-transform duration-300 group-hover:scale-110" viewBox="0 0 24 24"><path d="M12.186 24C5.46 24 0 18.54 0 11.814 0 5.088 5.46 0 12.186 0c6.726 0 12.186 5.088 12.186 11.814 0 3.328-1.258 6.402-3.542 8.656l-1.637-1.637c1.848-1.821 2.862-4.298 2.862-6.99 0-5.454-4.417-9.871-9.869-9.871-5.452 0-9.87 4.417-9.87 9.871 0 5.453 4.418 9.87 9.87 9.87 3.528 0 6.643-1.859 8.358-4.708l2.001 1.155C20.276 21.841 16.48 24 12.186 24z"/></svg>
                                     </a>
                                 </div>
                             </div>
@@ -173,7 +173,7 @@ export default function Home({ stats, activeEvents, recentSuccess }) {
                                     <CountUp end={stat.value} suffix={stat.suffix ?? ''} />
                                 </div>
                                 <div className="text-xs sm:text-sm font-bold text-gray-900 mt-2 sm:mt-3">{stat.label}</div>
-                                {stat.sub && <div className="text-[11px] font-medium text-gray-400 mt-1">{stat.sub}</div>}
+                                {stat.sub && <div className="text-[11px] font-medium text-slate-500 mt-1">{stat.sub}</div>}
                             </div>
                         ))}
                     </div>
@@ -204,7 +204,7 @@ export default function Home({ stats, activeEvents, recentSuccess }) {
                                 </svg>
                             </div>
                             <h3 className="text-gray-900 font-bold text-base mb-1">Belum ada event aktif saat ini</h3>
-                            <p className="text-gray-400 text-xs max-w-sm">Event baru yang tersedia untuk dibeli akan muncul di sini secara otomatis.</p>
+                            <p className="text-slate-500 text-xs max-w-sm">Event baru yang tersedia untuk dibeli akan muncul di sini secara otomatis.</p>
                         </div>
                     ) : (
                         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -222,13 +222,13 @@ export default function Home({ stats, activeEvents, recentSuccess }) {
                     <div className="flex items-center gap-3 mb-6">
                         <div className="w-2.5 h-2.5 bg-emerald-500 rounded-full live-indicator"></div>
                         <h2 className="text-lg font-bold text-gray-900">Realtime Success Monitor</h2>
-                        <span className="text-xs text-gray-400 ml-auto">Data tersensor untuk privasi pengguna</span>
+                        <span className="text-xs text-slate-500 ml-auto">Data tersensor untuk privasi pengguna</span>
                     </div>
 
                     <div className="bg-white border border-gray-200/80 rounded-2xl shadow-xs overflow-hidden">
                         <div className="overflow-x-auto">
                             <table className="w-full text-left text-xs text-gray-600">
-                                <thead className="bg-gray-50/90 border-b border-gray-100 text-gray-400 font-bold uppercase tracking-wider text-[11px]">
+                                <thead className="bg-gray-100 border-b border-gray-200 text-slate-600 font-bold uppercase tracking-wider text-[11px]">
                                     <tr>
                                         <th className="px-5 py-4">STATUS</th>
                                         <th className="px-5 py-4">EMAIL</th>
@@ -263,14 +263,14 @@ export default function Home({ stats, activeEvents, recentSuccess }) {
                                                 <td className="px-5 py-3.5 text-gray-600 whitespace-nowrap">
                                                     <span className="bg-gray-100 text-gray-700 px-2 py-0.5 rounded font-medium">x{log.qty}</span>
                                                 </td>
-                                                <td className="px-5 py-3.5 text-right text-gray-400 whitespace-nowrap">
+                                                <td className="px-5 py-3.5 text-right text-slate-500 whitespace-nowrap">
                                                     baru saja
                                                 </td>
                                             </tr>
                                         ))
                                     ) : (
                                         <tr>
-                                            <td colSpan="7" className="text-center py-12 text-gray-400">
+                                            <td colSpan="7" className="text-center py-12 text-slate-500">
                                                 Belum ada data sukses. Monitor akan aktif saat event berlangsung.
                                             </td>
                                         </tr>
