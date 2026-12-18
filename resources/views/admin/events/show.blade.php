@@ -375,12 +375,12 @@
                             {{ $log->salePhase->name ?? '-' }}
                         </td>
                         <td class="px-4 py-3 text-xs text-gray-600">
-                            {{ $log->ticketCategory->name ?? '-' }}
+                            {{ $log->status === 'needs_review' ? 'Belum terkonfirmasi' : ($log->ticketCategory->name ?? '-') }}
                         </td>
                         <td class="px-4 py-3 text-xs text-gray-600">x{{ $log->qty }}</td>
                         <td class="px-4 py-3">
-                            <span class="text-xs bg-green-50 text-green-700 px-2 py-0.5 rounded font-medium">
-                                {{ strtoupper($log->status) }}
+                            <span class="text-xs px-2 py-0.5 rounded font-medium {{ $log->status === 'needs_review' ? 'bg-amber-100 text-amber-800' : 'bg-green-50 text-green-700' }}">
+                                {{ $log->status === 'needs_review' ? 'NEEDS REVIEW' : strtoupper($log->status) }}
                             </span>
                         </td>
                         <td class="px-4 py-3 text-xs text-gray-400">

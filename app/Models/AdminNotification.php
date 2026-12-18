@@ -78,6 +78,22 @@ class AdminNotification extends Model
     }
 
     /**
+     * Create a notification when the successful category needs admin review.
+     */
+    public static function notifyCategoryReviewRequired(Order $order): self
+    {
+        return static::create([
+            'type'     => 'category_review_required',
+            'title'    => 'Perlu Review Kategori',
+            'message'  => "Kategori sukses order {$order->order_code} belum teridentifikasi. QRIS ditahan sampai admin memilih kategori yang benar.",
+            'icon'     => 'warning',
+            'color'    => 'amber',
+            'link'     => route('admin.orders.show', $order->id),
+            'order_id' => $order->id,
+        ]);
+    }
+
+    /**
      * Create a notification when a ticket success is reported.
      */
     public static function notifySuccessReport(Order $order): self

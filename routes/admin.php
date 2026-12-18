@@ -42,6 +42,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
         Route::get('orders/{order}/screenshot', [OrderController::class, 'screenshot'])->name('orders.screenshot');
         Route::patch('orders/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.status');
+        Route::post('orders/{order}/confirm-success-category', [OrderController::class, 'confirmSuccessCategory'])->name('orders.confirmSuccessCategory');
         Route::delete('orders/{order}', [OrderController::class, 'destroy'])->name('orders.destroy');
 
         // Monitor

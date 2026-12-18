@@ -13,6 +13,78 @@
     </a>
 </div>
 
+@if($order->needsCategoryReview())
+<div class="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-5 reveal-drop">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+            <h3 class="text-base font-semibold text-amber-900">Perlu Review Kategori</h3>
+            <p class="mt-1 text-sm text-amber-800">
+                Tiket dilaporkan berhasil, tetapi kategori yang sukses belum bisa dipastikan otomatis.
+                QRIS ditahan supaya fee tidak mengikuti kategori yang salah.
+            </p>
+            @if($order->category_review_reason)
+                <p class="mt-2 text-xs font-medium text-amber-700">{{ $order->category_review_reason }}</p>
+            @endif
+        </div>
+        <span class="rounded-lg bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">
+            QRIS Belum Dibuat
+        </span>
+    </div>
+
+    <div class="mt-4 grid gap-3 md:grid-cols-3">
+        <div class="rounded-xl bg-white/80 p-3">
+            <p class="text-xs text-gray-400">Keyword Laporan</p>
+            <p class="mt-1 break-words text-sm font-medium text-gray-800">{{ $order->success_report_keyword ?: '-' }}</p>
+        </div>
+        <div class="rounded-xl bg-white/80 p-3">
+            <p class="text-xs text-gray-400">Package Name</p>
+            <p class="mt-1 break-words text-sm font-medium text-gray-800">{{ $order->success_report_package_name ?: '-' }}</p>
+        </div>
+        <div class="rounded-xl bg-white/80 p-3">
+            <p class="text-xs text-gray-400">Waktu Laporan</p>
+            <p class="mt-1 text-sm font-medium text-gray-800">
+                {{ $order->success_reported_at?->format('d M Y H:i:s') ?? '-' }}
+            </p>
+        </div>
+    </div>
+
+    @if($order->success_report_raw)
+        <div class="mt-3 rounded-xl bg-white/80 p-3">
+            <p class="text-xs text-gray-400">Raw Report Bot</p>
+            <pre class="mt-1 whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-gray-700">{{ $order->success_report_raw }}</pre>
+        </div>
+    @endif
+
+    <form action="{{ route('admin.orders.confirmSuccessCategory', $order) }}" method="POST" class="mt-4 flex flex-col gap-3 md:flex-row">
+        @csrf
+        <select name="ticket_category_id" required
+            class="min-w-0 flex-1 rounded-xl border border-amber-200 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+            <option value="">Pilih kategori yang benar-benar berhasil...</option>
+            @foreach($order->categoryChoices->sortBy('priority') as $choice)
+                @php
+                    $category = $choice->ticketCategory;
+                    $previewTotals = $category
+                        ? app(\App\Services\SuccessOrderService::class)->totals($order, $category)
+                        : null;
+                @endphp
+                @if($category)
+                    <option value="{{ $category->id }}">
+                        {{ $choice->priority === 1 ? 'Utama' : 'Cadangan '.($choice->priority - 1) }} —
+                        {{ $category->name }} —
+                        Fee Rp {{ number_format($category->fee_per_ticket) }}/tiket × {{ $order->qty }} —
+                        Total QRIS Rp {{ number_format($previewTotals['grand_total']) }}
+                    </option>
+                @endif
+            @endforeach
+        </select>
+        <button type="submit"
+            class="rounded-xl bg-amber-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-amber-700">
+            Konfirmasi Kategori &amp; Kirim QRIS
+        </button>
+    </form>
+</div>
+@endif
+
 <div class="grid grid-cols-3 gap-5 stagger-children">
 
     {{-- LEFT --}}
@@ -48,6 +120,11 @@
                     <span id="payment-badge-detail" class="text-xs px-2.5 py-1 rounded-lg font-medium {{ $pc }}">
                     Payment: {{ ucfirst($order->payment_status) }}
                 </span>
+                    @if($order->needsCategoryReview())
+                        <span class="text-xs px-2.5 py-1 rounded-lg font-semibold bg-amber-100 text-amber-800">
+                            Perlu Review Kategori
+                        </span>
+                    @endif
                 </div>
             </div>
             <div class="grid grid-cols-2 gap-4">
@@ -73,7 +150,13 @@
                 </div>
                 <div>
                     <p class="text-xs text-gray-400 mb-0.5">Kategori</p>
-                    <p class="text-sm text-gray-700">{{ $order->ticketCategory->name ?? '-' }}</p>
+                    <p class="text-sm text-gray-700">
+                        @if($order->needsCategoryReview())
+                            <span class="font-medium text-amber-700">Belum terkonfirmasi</span>
+                        @else
+                            {{ $order->ticketCategory->name ?? '-' }}
+                        @endif
+                    </p>
                 </div>
                 {{-- Pilihan Kategori (Utama & Cadangan) --}}
                 @if($order->categoryChoices && $order->categoryChoices->count())
@@ -89,7 +172,7 @@
                             <span class="text-xs text-gray-400">
                                 Rp {{ number_format($choice->ticketCategory->fee_per_ticket ?? 0) }}/tiket
                             </span>
-                            @if($order->ticket_category_id && $order->ticket_category_id === $choice->ticket_category_id)
+                            @if($order->order_status === 'success' && $order->ticket_category_id && $order->ticket_category_id === $choice->ticket_category_id)
                             <span class="ml-auto text-xs bg-green-50 text-green-700 px-2 py-0.5 rounded font-medium">
                                 ✓ Yang Berhasil
                             </span>
@@ -262,8 +345,8 @@
             <div class="grid grid-cols-2 gap-4">
                 <div>
                     <p class="text-xs text-gray-400 mb-0.5">Status</p>
-                    <span class="text-xs bg-green-50 text-green-700 px-2 py-0.5 rounded font-medium">
-                        {{ strtoupper($order->successLog->status) }}
+                    <span class="text-xs px-2 py-0.5 rounded font-medium {{ $order->successLog->status === 'needs_review' ? 'bg-amber-100 text-amber-800' : 'bg-green-50 text-green-700' }}">
+                        {{ $order->successLog->status === 'needs_review' ? 'NEEDS REVIEW' : strtoupper($order->successLog->status) }}
                     </span>
                 </div>
                 <div>

@@ -22,6 +22,11 @@
             <option value="{{ $s }}" {{ request('payment_status') === $s ? 'selected' : '' }}>{{ ucfirst($s) }}</option>
             @endforeach
         </select>
+        <label class="inline-flex items-center gap-2 text-sm border border-amber-200 bg-amber-50 text-amber-800 rounded-xl px-3 py-2 cursor-pointer">
+            <input type="checkbox" name="category_review" value="1" {{ request()->boolean('category_review') ? 'checked' : '' }}
+                class="rounded border-amber-300 text-amber-600 focus:ring-amber-500">
+            Perlu Review Kategori
+        </label>
         <button type="submit" class="bg-indigo-600 text-white text-sm px-4 py-2 rounded-xl hover:bg-indigo-700">Filter</button>
         <a href="{{ route('admin.orders.index') }}" class="text-sm text-gray-500 px-4 py-2 border border-gray-200 rounded-xl hover:bg-gray-50">Reset</a>
     </form>
@@ -66,7 +71,12 @@
                     {{ $order->event->title ?? '-' }}
                 </td>
                 <td class="px-4 py-3 text-xs text-gray-600">
-                    {{ $order->ticketCategory->name ?? '-' }} x{{ $order->qty }}
+                    @if($order->needsCategoryReview())
+                        <span class="font-medium text-amber-700">Belum terkonfirmasi</span>
+                    @else
+                        {{ $order->ticketCategory->name ?? '-' }}
+                    @endif
+                    x{{ $order->qty }}
                 </td>
                 <td class="px-4 py-3">
                     @php
@@ -79,6 +89,11 @@
                     };
                     @endphp
                     <span class="text-xs px-2 py-0.5 rounded font-medium {{ $oc }}">{{ ucfirst($order->order_status) }}</span>
+                    @if($order->needsCategoryReview())
+                        <span class="mt-1 block w-fit text-xs px-2 py-0.5 rounded font-semibold bg-amber-100 text-amber-800">
+                            Perlu Review Kategori
+                        </span>
+                    @endif
                 </td>
                 <td class="px-4 py-3">
                     @php

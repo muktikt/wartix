@@ -12,15 +12,20 @@ class Order extends Model
         'identity_number', 'telegram_username', 'social_media_screenshot', 'telegram_user_id',
         'telegram_chat_id', 'telegram_link_token', 'telegram_linked_at',
         'notification_channel', 'whatsapp_number',
+        'category_review_required', 'category_review_reason',
+        'success_report_keyword', 'success_report_package_name',
+        'success_report_raw', 'success_reported_at',
         'service_fee_total', 'ticket_price_total',
         'admin_fee', 'grand_total', 'payment_mode', 'payment_status',
         'order_status', 'notes', 'membership_code', 'device_token',
     ];
 
     protected $casts = [
-        'identity_number'    => 'encrypted',
-        'telegram_linked_at' => 'datetime',
-        'birth_date'         => 'date',
+        'identity_number'          => 'encrypted',
+        'telegram_linked_at'       => 'datetime',
+        'birth_date'               => 'date',
+        'category_review_required' => 'boolean',
+        'success_reported_at'      => 'datetime',
     ];
 
     /**
@@ -37,6 +42,10 @@ class Order extends Model
         'telegram_user_id',
         'social_media_screenshot',
         'social_media_screenshot_url',
+        'category_review_reason',
+        'success_report_keyword',
+        'success_report_package_name',
+        'success_report_raw',
     ];
 
     public function getSocialMediaScreenshotUrlAttribute(): ?string
@@ -250,6 +259,11 @@ class Order extends Model
     public function categoryChoices()
     {
         return $this->hasMany(OrderCategoryChoice::class)->orderBy('priority');
+    }
+
+    public function needsCategoryReview(): bool
+    {
+        return (bool) $this->category_review_required;
     }
 
     /**

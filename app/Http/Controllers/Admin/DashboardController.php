@@ -44,6 +44,7 @@ class DashboardController extends Controller
             ->get();
 
         $recentSuccess = SuccessLog::with(['event', 'salePhase', 'ticketCategory'])
+            ->where('status', 'success')
             ->latest()
             ->limit(10)
             ->get();

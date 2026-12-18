@@ -43,6 +43,7 @@
                 @if($notif->color === 'green') bg-green-50 text-green-600
                 @elseif($notif->color === 'emerald') bg-emerald-50 text-emerald-600
                 @elseif($notif->color === 'red') bg-red-50 text-red-600
+                @elseif($notif->color === 'amber') bg-amber-50 text-amber-600
                 @else bg-indigo-50 text-indigo-600
                 @endif">
 
@@ -57,6 +58,10 @@
                 @elseif($notif->icon === 'check')
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                @elseif($notif->icon === 'warning')
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/>
                 </svg>
                 @else
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
