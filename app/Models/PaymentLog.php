@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 class PaymentLog extends Model
 {
     protected $fillable = [
-        'order_id', 'provider', 'payment_reference', 'qris_url',
+        'order_id', 'provider', 'payment_reference', 'provider_transaction_id', 'qris_url',
         'amount', 'status', 'expired_at', 'paid_at', 'callback_payload',
     ];
 

@@ -26,17 +26,23 @@ class CreateDompetxPayment implements ShouldQueue
         $order = Order::with(['event', 'salePhase', 'ticketCategory'])->find($this->orderId);
 
         if (!$order) {
-            Log::warning("CreateDompetxPayment: order {$this->orderId} not found");
+            Log::warning("CreatePaymentQris: order {$this->orderId} not found");
             return;
         }
 
         if ($order->payment_status === 'paid') {
-            Log::info("CreateDompetxPayment: order {$order->order_code} already paid");
+            Log::info("CreatePaymentQris: order {$order->order_code} already paid");
+            return;
+        }
+
+        if ($order->order_status !== 'success') {
+            Log::info("CreatePaymentQris: order {$order->order_code} is not success, skip payment creation");
             return;
         }
 
         // Cegah pembuatan payment dobel kalau job ini di-retry / dipanggil ulang.
         $existingPending = PaymentLog::where('order_id', $order->id)
+            ->where('provider', 'belibayar')
             ->where('status', 'pending')
             ->where(function ($query) {
                 // Legacy rows may have a null expiry; treat them as active
@@ -47,7 +53,7 @@ class CreateDompetxPayment implements ShouldQueue
             ->first();
 
         if ($existingPending) {
-            Log::info("CreateDompetxPayment: pending payment already exists for order {$order->order_code}");
+            Log::info("CreatePaymentQris: pending payment already exists for order {$order->order_code}");
             return;
         }
 
@@ -56,14 +62,19 @@ class CreateDompetxPayment implements ShouldQueue
             ?? $order->telegramConnection?->telegram_chat_id;
 
         if (!$isWhatsApp && !$chatId) {
-            Log::warning("CreateDompetxPayment: no notification target for order {$order->order_code}, skip payment creation");
+            Log::warning("CreatePaymentQris: no notification target for order {$order->order_code}, skip payment creation");
             return;
         }
 
         $paymentData = $belibayar->createPayment($order);
 
+        if (($paymentData['existing_payment'] ?? false) === true) {
+            Log::info("CreatePaymentQris: existing payment kept for order {$order->order_code}");
+            return;
+        }
+
         if (!$paymentData) {
-            Log::error("CreateDompetxPayment: failed for order {$order->order_code}");
+            Log::error("CreatePaymentQris: failed for order {$order->order_code}");
 
             if ($isWhatsApp) {
                 dispatch(new SendWhatsAppNotification([
@@ -97,7 +108,7 @@ class CreateDompetxPayment implements ShouldQueue
                 'qris_url' => $qrisUrl,
             ]));
 
-            Log::info("CreateDompetxPayment (WhatsApp): success for order {$order->order_code}");
+            Log::info("CreatePaymentQris (WhatsApp): success for order {$order->order_code}");
             return;
         }
 
@@ -118,6 +129,6 @@ class CreateDompetxPayment implements ShouldQueue
             );
         }
 
-        Log::info("CreateDompetxPayment: success for order {$order->order_code}");
+        Log::info("CreatePaymentQris: success for order {$order->order_code}");
     }
 }

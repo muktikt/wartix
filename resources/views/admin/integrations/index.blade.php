@@ -130,8 +130,8 @@
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-gray-700 mb-1.5">n8n WhatsApp Webhook Secret</label>
-                    <input type="password" name="n8n_whatsapp_webhook_secret" value="{{ $settings['n8n_whatsapp_webhook_secret'] ?? '' }}"
-                        placeholder="secret key (opsional)"
+                    <input type="password" name="n8n_whatsapp_webhook_secret" value="" autocomplete="new-password"
+                        placeholder="Kosongkan jika tidak ingin mengubah"
                         class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 </div>
                 <div>
@@ -168,20 +168,20 @@
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-gray-700 mb-1.5">API Key</label>
-                    <input type="password" name="belibayar_api_key" value="{{ $settings['belibayar_api_key'] ?? '' }}"
-                        placeholder="byr_live_... atau byr_test_..."
+                    <input type="password" name="belibayar_api_key" value="" autocomplete="new-password"
+                        placeholder="Kosongkan jika tidak ingin mengubah"
                         class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-gray-700 mb-1.5">Secret Key</label>
-                    <input type="password" name="belibayar_secret_key" value="{{ $settings['belibayar_secret_key'] ?? '' }}"
-                        placeholder="Secret key Direct API"
+                    <input type="password" name="belibayar_secret_key" value="" autocomplete="new-password"
+                        placeholder="Kosongkan jika tidak ingin mengubah"
                         class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-gray-700 mb-1.5">Webhook Secret</label>
-                    <input type="password" name="belibayar_webhook_secret" value="{{ $settings['belibayar_webhook_secret'] ?? '' }}"
-                        placeholder="Webhook secret untuk verifikasi X-Belibayar-Signature"
+                    <input type="password" name="belibayar_webhook_secret" value="" autocomplete="new-password"
+                        placeholder="Kosongkan jika tidak ingin mengubah"
                         class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 </div>
                 <div>
@@ -215,7 +215,7 @@
 
         {{-- DompetX --}}
         <div class="bg-white border border-gray-100 rounded-xl p-5 stagger-item">
-            <h3 class="text-sm font-semibold text-gray-900 mb-4">DompetX Payment</h3>
+            <h3 class="text-sm font-semibold text-gray-900 mb-4">DompetX Payment (Legacy)</h3>
             <div class="space-y-3">
                 <div>
                     <label class="block text-xs font-medium text-gray-700 mb-1.5">Merchant ID</label>

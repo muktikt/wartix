@@ -40,6 +40,7 @@ class Order extends Model
         'telegram_link_token',
         'telegram_chat_id',
         'telegram_user_id',
+        'whatsapp_number',
         'social_media_screenshot',
         'social_media_screenshot_url',
         'category_review_reason',

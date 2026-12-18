@@ -21,7 +21,11 @@ class Setting extends Model
         'telegram_bot_token',
         'n8n_webhook_secret',
         'n8n_admin_webhook_secret',
+        'n8n_whatsapp_webhook_secret',
         'dompetx_api_key',
+        'belibayar_api_key',
+        'belibayar_secret_key',
+        'belibayar_webhook_secret',
         'threads_access_token',
     ];
 

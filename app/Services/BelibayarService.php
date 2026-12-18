@@ -1,13 +1,15 @@
 <?php
+
 namespace App\Services;
 
 use App\Models\Order;
 use App\Models\PaymentLog;
 use App\Models\Setting;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Schema;
 
 class BelibayarService
 {
@@ -19,8 +21,8 @@ class BelibayarService
 
     public function __construct()
     {
-        $this->apiKey        = (string) (Setting::get('belibayar_api_key') ?: env('BELIBAYAR_API_KEY', ''));
-        $this->secretKey     = (string) (Setting::get('belibayar_secret_key') ?: env('BELIBAYAR_SECRET_KEY', ''));
+        $this->apiKey = (string) (Setting::get('belibayar_api_key') ?: env('BELIBAYAR_API_KEY', ''));
+        $this->secretKey = (string) (Setting::get('belibayar_secret_key') ?: env('BELIBAYAR_SECRET_KEY', ''));
         $this->webhookSecret = (string) (Setting::get('belibayar_webhook_secret') ?: env('BELIBAYAR_WEBHOOK_SECRET', ''));
 
         $configuredMode = Setting::get('belibayar_mode') ?: env('BELIBAYAR_MODE', '');
@@ -41,6 +43,43 @@ class BelibayarService
         return hash_hmac('sha256', $rawBody, $this->secretKey);
     }
 
+    public static function deterministicReference(string $orderCode, int $attempt, int $amount): string
+    {
+        $hash = hash('sha256', implode('|', [$orderCode, $attempt, $amount]));
+
+        return 'WRTX-' . strtoupper(substr($hash, 0, 20));
+    }
+
+    public static function callbackAmountMatches(array $data, int $expectedAmount): bool
+    {
+        $baseAmount = $data['base_amount'] ?? null;
+        if ($baseAmount !== null) {
+            return is_numeric($baseAmount) && (int) $baseAmount === $expectedAmount;
+        }
+
+        $amount = $data['amount'] ?? null;
+
+        return is_numeric($amount) && (int) $amount === $expectedAmount;
+    }
+
+    public static function shouldProcessCallbackTransition(string $currentStatus, string $incomingStatus): bool
+    {
+        if ($currentStatus === 'paid') {
+            return false;
+        }
+
+        if ($incomingStatus === 'paid') {
+            // Belibayar can confirm a late payment after expired/cancelled.
+            return in_array($currentStatus, ['unpaid', 'pending', 'expired', 'failed'], true);
+        }
+
+        if (in_array($incomingStatus, ['expired', 'cancelled'], true)) {
+            return in_array($currentStatus, ['unpaid', 'pending'], true);
+        }
+
+        return false;
+    }
+
     public function createPayment(Order $order): ?array
     {
         if (!$this->apiKey || !$this->secretKey) {
@@ -48,21 +87,114 @@ class BelibayarService
             return null;
         }
 
-        $reference = 'WRTX-' . strtoupper(Str::random(12));
-        $expiredMinutes = (int) (Setting::get('payment_expired_minutes') ?: env('DOMPETX_EXPIRED_MINUTES', 10));
-        $expiredTime = now()->addMinutes(max(1, $expiredMinutes))->timestamp;
+        $expiredMinutes = (int) (Setting::get('payment_expired_minutes')
+            ?: env('PAYMENT_EXPIRED_MINUTES', env('DOMPETX_EXPIRED_MINUTES', 10)));
+        $expiredMinutes = max(1, $expiredMinutes);
+
+        /*
+         * Reserve the payment row before calling Belibayar. The order row
+         * lock serializes concurrent queue workers, so a second worker sees
+         * this pending reservation instead of creating another QRIS charge.
+         */
+        $reservation = DB::transaction(function () use ($order, $expiredMinutes) {
+            $lockedOrder = Order::whereKey($order->id)->lockForUpdate()->first();
+
+            if (!$lockedOrder || $lockedOrder->payment_status === 'paid') {
+                return ['state' => 'already_paid_or_missing'];
+            }
+
+            if ((int) $lockedOrder->grand_total <= 0) {
+                return ['state' => 'invalid_amount'];
+            }
+
+            $existingPending = PaymentLog::where('order_id', $lockedOrder->id)
+                ->where('provider', 'belibayar')
+                ->where('status', 'pending')
+                ->where(function ($query) {
+                    $query->whereNull('expired_at')->orWhere('expired_at', '>', now());
+                })
+                ->latest()
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingPending) {
+                return [
+                    'state' => 'existing',
+                    'payment_log' => $existingPending,
+                ];
+            }
+
+            $attempt = PaymentLog::where('order_id', $lockedOrder->id)->count() + 1;
+            $amount = (int) $lockedOrder->grand_total;
+            $reference = self::deterministicReference($lockedOrder->order_code, $attempt, $amount);
+
+            while (PaymentLog::where('payment_reference', $reference)->exists()) {
+                $attempt++;
+                $reference = self::deterministicReference($lockedOrder->order_code, $attempt, $amount);
+            }
+
+            $paymentLog = PaymentLog::create([
+                'order_id' => $lockedOrder->id,
+                'provider' => 'belibayar',
+                'payment_reference' => $reference,
+                'qris_url' => null,
+                'amount' => $amount,
+                'status' => 'pending',
+                'expired_at' => now()->addMinutes($expiredMinutes),
+            ]);
+
+            $lockedOrder->update(['payment_status' => 'pending']);
+
+            return [
+                'state' => 'reserved',
+                'payment_log' => $paymentLog,
+                'order_code' => $lockedOrder->order_code,
+                'full_name' => $lockedOrder->full_name,
+                'email' => $lockedOrder->email,
+                'amount' => $amount,
+            ];
+        });
+
+        if ($reservation['state'] === 'existing') {
+            $existing = $reservation['payment_log'];
+
+            return [
+                'existing_payment' => true,
+                'reference' => $existing->payment_reference,
+                'qr_url' => $existing->qris_url,
+            ];
+        }
+
+        if ($reservation['state'] === 'invalid_amount') {
+            Log::warning('Belibayar payment skipped: invalid order amount', [
+                'order_code' => $order->order_code,
+            ]);
+            return null;
+        }
+
+        if ($reservation['state'] !== 'reserved') {
+            return [
+                'existing_payment' => true,
+                'already_paid' => true,
+            ];
+        }
+
+        /** @var PaymentLog $paymentLog */
+        $paymentLog = $reservation['payment_log'];
+        $reference = $paymentLog->payment_reference;
+        $expiredTime = now()->addMinutes($expiredMinutes)->timestamp;
 
         $payload = [
-            'reference'      => $reference,
-            'amount'         => (int) $order->grand_total,
-            'pay_method'     => [
+            'reference' => $reference,
+            'amount' => $reservation['amount'],
+            'pay_method' => [
                 'method' => 'qris',
             ],
-            'static_qr'      => false,
-            'customer_name'  => $order->full_name,
-            'customer_email' => $order->email,
-            'expired_time'   => $expiredTime,
-            'callback_url'   => url('/webhooks/belibayar/callback'),
+            'static_qr' => false,
+            'customer_name' => $reservation['full_name'],
+            'customer_email' => $reservation['email'],
+            'expired_time' => $expiredTime,
+            'callback_url' => url('/webhooks/belibayar/callback'),
         ];
 
         $rawBody = json_encode($payload, JSON_UNESCAPED_SLASHES);
@@ -70,46 +202,89 @@ class BelibayarService
         $endpoint = $this->baseUrl . $this->apiPrefix() . '/payment/charge';
 
         try {
-            $response = Http::withHeaders([
-                'X-Api-Key'    => $this->apiKey,
-                'X-Signature'  => $signature,
+            $response = Http::timeout(30)->withHeaders([
+                'X-Api-Key' => $this->apiKey,
+                'X-Signature' => $signature,
                 'Content-Type' => 'application/json',
             ])->withBody($rawBody, 'application/json')->post($endpoint);
 
-            Log::info('Belibayar create payment response', [
+            Log::info('Belibayar create payment response received', [
                 'status' => $response->status(),
-                'body'   => $response->body(),
+                'reference' => $reference,
             ]);
 
             $json = $response->json();
 
-            if ($response->successful() && ($json['success'] ?? false) === true) {
-                $data = $json['data'] ?? [];
-                $qrisUrl = $data['qr_url'] ?? null;
-                $expiredAt = isset($data['expired_at'])
-                    ? Carbon::createFromTimestamp((int) $data['expired_at'])
-                    : now()->addMinutes($expiredMinutes);
+            if ($response->successful() && is_array($json) && ($json['success'] ?? false) === true) {
+                $data = is_array($json['data'] ?? null) ? $json['data'] : [];
+                $qrisUrl = $data['qr_url'] ?? $data['qris_url'] ?? $data['payment_url'] ?? null;
+                $providerTransactionId = $this->providerTransactionId($data);
+                $expiredAt = $this->parseProviderExpiry($data['expired_at'] ?? null, $expiredMinutes);
 
-                PaymentLog::create([
-                    'order_id'          => $order->id,
-                    'provider'          => 'belibayar',
-                    'payment_reference' => $reference,
-                    'qris_url'          => $qrisUrl,
-                    'amount'            => $order->grand_total,
-                    'status'            => 'pending',
-                    'expired_at'        => $expiredAt,
-                ]);
+                DB::transaction(function () use ($paymentLog, $qrisUrl, $providerTransactionId, $expiredAt) {
+                    $lockedLog = PaymentLog::whereKey($paymentLog->id)->lockForUpdate()->first();
+                    if (!$lockedLog) {
+                        return;
+                    }
 
-                $order->update(['payment_status' => 'pending']);
+                    // A callback may theoretically arrive before this update.
+                    // Never downgrade a paid log back to pending.
+                    $updates = [
+                        'qris_url' => $qrisUrl,
+                        'expired_at' => $expiredAt,
+                        'status' => $lockedLog->status === 'paid' ? 'paid' : 'pending',
+                    ];
+
+                    if ($this->hasProviderTransactionIdColumn()) {
+                        $updates['provider_transaction_id'] = $providerTransactionId
+                            ?: $lockedLog->provider_transaction_id;
+                    }
+
+                    $lockedLog->forceFill($updates)->save();
+
+                    $lockedOrder = Order::whereKey($lockedLog->order_id)->lockForUpdate()->first();
+                    if ($lockedOrder && $lockedOrder->payment_status !== 'paid') {
+                        $lockedOrder->update(['payment_status' => 'pending']);
+                    }
+                });
 
                 Log::info("Belibayar payment created: {$reference}");
-                return $data;
+
+                return array_merge($data, [
+                    'existing_payment' => false,
+                    'reference' => $reference,
+                    'qr_url' => $qrisUrl,
+                ]);
             }
 
-            Log::error('Belibayar create payment failed: ' . $response->body());
+            $errorCode = null;
+            if (is_array($json)) {
+                $candidate = $json['error_code'] ?? $json['code'] ?? null;
+                if (is_string($candidate) || is_numeric($candidate)) {
+                    $errorCode = substr((string) $candidate, 0, 64);
+                }
+            }
+
+            $this->markReservationFailed($paymentLog);
+
+            Log::error('Belibayar create payment failed', [
+                'status' => $response->status(),
+                'reference' => $reference,
+                'error_code' => $errorCode,
+            ]);
+
             return null;
-        } catch (\Exception $e) {
-            Log::error('Belibayar exception: ' . $e->getMessage());
+        } catch (\Throwable $e) {
+            /*
+             * The charge outcome is unknown after a transport failure. Keep
+             * the reservation pending until expiry so a retry cannot create
+             * a second charge while Belibayar may already have accepted it.
+             */
+            Log::error('Belibayar create payment outcome unknown', [
+                'reference' => $reference,
+                'exception' => $e::class,
+            ]);
+
             return null;
         }
     }
@@ -121,6 +296,7 @@ class BelibayarService
         }
 
         $expected = hash_hmac('sha256', $rawBody, $this->webhookSecret);
+
         return hash_equals($expected, $signature);
     }
 
@@ -134,105 +310,279 @@ class BelibayarService
             return ['ok' => false, 'status_code' => 401, 'message' => 'Invalid signature'];
         }
 
-        // Belibayar mengirim notifikasi penarikan & event lain ke callback_url yang sama.
-        // Payload pembayaran tidak memiliki field `event`.
         if (array_key_exists('event', $data)) {
-            Log::info('Belibayar non-payment webhook received', [
-                'event'  => $data['event'] ?? null,
-                'status' => $data['status'] ?? null,
-            ]);
+            $event = is_string($data['event']) ? substr($data['event'], 0, 80) : 'unknown';
+            Log::info('Belibayar non-payment webhook acknowledged', ['event' => $event]);
+
             return ['ok' => true, 'status_code' => 200, 'message' => 'Event acknowledged'];
         }
 
         $reference = $data['reference'] ?? null;
-        $status    = $data['status'] ?? null;
+        $status = $data['status'] ?? null;
 
-        if (!$reference || !$status) {
-            Log::warning('Belibayar callback: missing reference or status', $data);
-            return ['ok' => false, 'status_code' => 422, 'message' => 'Missing reference or status'];
+        if (!is_string($reference) || $reference === ''
+            || !is_string($status)
+            || !in_array($status, ['paid', 'expired', 'cancelled'], true)) {
+            Log::warning('Belibayar callback: missing or unknown reference/status');
+            return ['ok' => false, 'status_code' => 422, 'message' => 'Missing or unknown reference or status'];
         }
 
-        $paymentLog = PaymentLog::where('payment_reference', $reference)->first();
+        $result = DB::transaction(function () use ($data, $reference, $status) {
+            $paymentLog = PaymentLog::where('payment_reference', $reference)
+                ->lockForUpdate()
+                ->first();
 
-        if (!$paymentLog) {
-            Log::warning("Belibayar callback: payment log not found for {$reference}");
-            return ['ok' => false, 'status_code' => 404, 'message' => 'Payment log not found'];
+            if (!$paymentLog || $paymentLog->provider !== 'belibayar') {
+                return [
+                    'ok' => false,
+                    'status_code' => 404,
+                    'message' => 'Payment log not found',
+                    'action' => null,
+                    'order' => null,
+                ];
+            }
+
+            if (!self::callbackAmountMatches($data, (int) $paymentLog->amount)) {
+                Log::warning('Belibayar callback: amount mismatch', [
+                    'reference' => $reference,
+                ]);
+
+                return [
+                    'ok' => false,
+                    'status_code' => 422,
+                    'message' => 'Amount mismatch',
+                    'action' => null,
+                    'order' => null,
+                ];
+            }
+
+            $providerTransactionId = $this->providerTransactionId($data);
+            if ($this->hasProviderTransactionIdColumn()
+                && $paymentLog->provider_transaction_id
+                && $providerTransactionId
+                && !hash_equals($paymentLog->provider_transaction_id, $providerTransactionId)) {
+                Log::warning('Belibayar callback: transaction mismatch', [
+                    'reference' => $reference,
+                ]);
+
+                return [
+                    'ok' => false,
+                    'status_code' => 422,
+                    'message' => 'Transaction mismatch',
+                    'action' => null,
+                    'order' => null,
+                ];
+            }
+
+            $order = Order::whereKey($paymentLog->order_id)->lockForUpdate()->first();
+            if (!$order) {
+                return [
+                    'ok' => false,
+                    'status_code' => 404,
+                    'message' => 'Order not found',
+                    'action' => null,
+                    'order' => null,
+                ];
+            }
+
+            if (!self::shouldProcessCallbackTransition($paymentLog->status, $status)) {
+                if ($this->hasProviderTransactionIdColumn()
+                    && !$paymentLog->provider_transaction_id
+                    && $providerTransactionId) {
+                    $paymentLog->update(['provider_transaction_id' => $providerTransactionId]);
+                }
+
+                return [
+                    'ok' => true,
+                    'status_code' => 200,
+                    'message' => 'Already processed',
+                    'action' => null,
+                    'order' => null,
+                ];
+            }
+
+            $previousOrderPaymentStatus = $order->payment_status;
+            $newStatus = match ($status) {
+                'paid' => 'paid',
+                'expired' => 'expired',
+                'cancelled' => 'failed',
+            };
+
+            $paidAt = $paymentLog->paid_at;
+            if ($status === 'paid') {
+                $paidAt = isset($data['paid_at']) && is_numeric($data['paid_at'])
+                    ? Carbon::createFromTimestamp((int) $data['paid_at'])
+                    : now();
+            }
+
+            $updates = [
+                'status' => $newStatus,
+                'paid_at' => $paidAt,
+                'callback_payload' => $this->sanitizedCallbackPayload($data),
+            ];
+
+            if ($this->hasProviderTransactionIdColumn()) {
+                $updates['provider_transaction_id'] = $providerTransactionId
+                    ?: $paymentLog->provider_transaction_id;
+            }
+
+            $paymentLog->forceFill($updates)->save();
+
+            if ($previousOrderPaymentStatus !== 'paid') {
+                $order->update(['payment_status' => $newStatus]);
+            }
+
+            $action = null;
+            if ($status === 'paid' && $previousOrderPaymentStatus !== 'paid') {
+                $action = 'paid';
+            } elseif ($status === 'expired'
+                && in_array($previousOrderPaymentStatus, ['unpaid', 'pending'], true)) {
+                $action = 'expired';
+            }
+
+            return [
+                'ok' => true,
+                'status_code' => 200,
+                'message' => 'ok',
+                'action' => $action,
+                'order' => $order,
+            ];
+        });
+
+        if ($result['ok'] && $result['order']) {
+            $order = $result['order'];
+            $action = $result['action'];
+
+            DB::afterCommit(function () use ($order, $action) {
+                broadcast(new \App\Events\PaymentStatusUpdated($order))->toOthers();
+
+                if ($action === 'paid') {
+                    $this->handlePaid($order);
+                } elseif ($action === 'expired') {
+                    $this->handleExpired($order);
+                }
+            });
         }
 
-        // Idempotensi: jika sudah paid, balas 200 tanpa memproses ulang.
-        if ($paymentLog->status === 'paid') {
-            Log::info("Belibayar callback: already paid {$reference}");
-            return ['ok' => true, 'status_code' => 200, 'message' => 'Already processed'];
+        if ($result['ok']) {
+            Log::info("Belibayar callback processed: {$reference} -> {$status}");
         }
 
-        $newStatus = match ($status) {
-            'paid'      => 'paid',
-            'expired'   => 'expired',
-            'cancelled' => 'failed',
-            default     => 'pending',
-        };
+        return [
+            'ok' => $result['ok'],
+            'status_code' => $result['status_code'],
+            'message' => $result['message'],
+        ];
+    }
 
-        $paidAt = null;
-        if ($status === 'paid') {
-            $paidAt = isset($data['paid_at'])
-                ? Carbon::createFromTimestamp((int) $data['paid_at'])
-                : now();
+    private function hasProviderTransactionIdColumn(): bool
+    {
+        return Schema::hasColumn('payment_logs', 'provider_transaction_id');
+    }
+
+    private function markReservationFailed(PaymentLog $paymentLog): void
+    {
+        DB::transaction(function () use ($paymentLog) {
+            $lockedLog = PaymentLog::whereKey($paymentLog->id)->lockForUpdate()->first();
+            if (!$lockedLog || $lockedLog->status !== 'pending') {
+                return;
+            }
+
+            $lockedLog->update(['status' => 'failed']);
+
+            $order = Order::whereKey($lockedLog->order_id)->lockForUpdate()->first();
+            if (!$order || $order->payment_status !== 'pending') {
+                return;
+            }
+
+            $hasOtherPending = PaymentLog::where('order_id', $order->id)
+                ->where('id', '!=', $lockedLog->id)
+                ->where('status', 'pending')
+                ->exists();
+
+            if (!$hasOtherPending) {
+                $order->update(['payment_status' => 'unpaid']);
+            }
+        });
+    }
+
+    private function providerTransactionId(array $data): ?string
+    {
+        $candidate = $data['transaction_id'] ?? $data['provider_transaction_id'] ?? null;
+        if (!is_string($candidate) && !is_numeric($candidate)) {
+            return null;
         }
 
-        $paymentLog->update([
-            'status'           => $newStatus,
-            'paid_at'          => $paidAt,
-            'callback_payload' => $data,
-        ]);
+        $candidate = trim((string) $candidate);
 
-        $order = $paymentLog->order;
-        if (!$order) {
-            return ['ok' => false, 'status_code' => 404, 'message' => 'Order not found'];
+        return $candidate === '' ? null : substr($candidate, 0, 64);
+    }
+
+    private function parseProviderExpiry(mixed $value, int $fallbackMinutes): Carbon
+    {
+        if (is_numeric($value)) {
+            return Carbon::createFromTimestamp((int) $value);
         }
 
-        if ($status === 'paid') {
-            $order->update(['payment_status' => 'paid']);
-            $this->handlePaid($order);
-        } elseif ($status === 'expired' && $order->payment_status !== 'paid') {
-            $order->update(['payment_status' => 'expired']);
-            $this->handleExpired($order);
-        } elseif ($status === 'cancelled' && $order->payment_status !== 'paid') {
-            $order->update(['payment_status' => 'failed']);
+        if (is_string($value) && trim($value) !== '') {
+            try {
+                return Carbon::parse($value);
+            } catch (\Throwable) {
+                // Fall through to the configured local expiry.
+            }
         }
 
-        broadcast(new \App\Events\PaymentStatusUpdated($order))->toOthers();
+        return now()->addMinutes($fallbackMinutes);
+    }
 
-        Log::info("Belibayar callback processed: {$reference} -> {$newStatus}");
-        return ['ok' => true, 'status_code' => 200, 'message' => 'ok'];
+    private function sanitizedCallbackPayload(array $data): array
+    {
+        $allowed = [
+            'reference',
+            'transaction_id',
+            'merchant_id',
+            'method_api',
+            'payment_method',
+            'payment_channel',
+            'amount',
+            'base_amount',
+            'merchant_fee',
+            'fee_bearer',
+            'net_credit',
+            'status',
+            'paid_at',
+        ];
+
+        return array_intersect_key($data, array_flip($allowed));
     }
 
     private function handlePaid(Order $order): void
     {
         if ($order->notification_channel === 'whatsapp' && $order->whatsapp_number) {
             dispatch(new \App\Jobs\SendWhatsAppNotification([
-                'type'       => 'payment_paid',
-                'order_id'   => $order->id,
+                'type' => 'payment_paid',
+                'order_id' => $order->id,
                 'order_code' => $order->order_code,
-                'phone'      => $order->whatsapp_number,
+                'phone' => $order->whatsapp_number,
             ]));
         } else {
             $chatId = $this->getChatId($order);
 
             if ($chatId) {
                 dispatch(new \App\Jobs\SendTelegramNotification([
-                    'type'       => 'payment_paid',
-                    'order_id'   => $order->id,
+                    'type' => 'payment_paid',
+                    'order_id' => $order->id,
                     'order_code' => $order->order_code,
-                    'chat_id'    => $chatId,
+                    'chat_id' => $chatId,
                 ]));
             }
         }
 
         dispatch(new \App\Jobs\TriggerN8nWebhook([
             'event_type' => 'payment_paid',
-            'order_id'   => $order->id,
+            'order_id' => $order->id,
             'order_code' => $order->order_code,
-            'amount'     => $order->grand_total,
+            'amount' => $order->grand_total,
         ]));
 
         \App\Models\AdminNotification::notifyPaymentPaid($order);
@@ -242,10 +592,10 @@ class BelibayarService
     {
         if ($order->notification_channel === 'whatsapp' && $order->whatsapp_number) {
             dispatch(new \App\Jobs\SendWhatsAppNotification([
-                'type'       => 'payment_expired',
-                'order_id'   => $order->id,
+                'type' => 'payment_expired',
+                'order_id' => $order->id,
                 'order_code' => $order->order_code,
-                'phone'      => $order->whatsapp_number,
+                'phone' => $order->whatsapp_number,
             ]));
             return;
         }
@@ -254,10 +604,10 @@ class BelibayarService
 
         if ($chatId) {
             dispatch(new \App\Jobs\SendTelegramNotification([
-                'type'       => 'payment_expired',
-                'order_id'   => $order->id,
+                'type' => 'payment_expired',
+                'order_id' => $order->id,
                 'order_code' => $order->order_code,
-                'chat_id'    => $chatId,
+                'chat_id' => $chatId,
             ]));
         }
     }

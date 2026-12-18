@@ -47,7 +47,8 @@ class SendWhatsAppNotification implements ShouldQueue
         ], $payload));
 
         if (!$ok) {
-            Log::error("SendWhatsAppNotification failed for {$type} to {$phone}");
+            $orderCode = $this->data['order_code'] ?? '-';
+            Log::error("SendWhatsAppNotification failed for {$type}, order {$orderCode}");
         }
     }
 
