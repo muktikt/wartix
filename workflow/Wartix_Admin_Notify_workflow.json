@@ -31,7 +31,7 @@
             {
               "id": "0102b11b-c907-4fba-87d7-34c011c10339",
               "leftValue": "={{ $json.headers['x-wartix-secret'] }}",
-              "rightValue": "REPLACE_WITH_N8N_ADMIN_WEBHOOK_SECRET",
+              "rightValue": "REPLACE_WITH_ROTATED_N8N_ADMIN_WEBHOOK_SECRET",
               "operator": {
                 "type": "string",
                 "operation": "equals"

@@ -15,6 +15,9 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use App\Models\Scopes\HideUnlinkedOrdersScope;
 use App\Services\TelegramLinkTokenService;
 use Inertia\Inertia;
@@ -99,7 +102,9 @@ class OrderController extends Controller
 
         // --- Kategori UTAMA ---
         $primaryCategoryId = $categoryChoices->first()['ticket_category_id'];
-        $category = TicketCategory::where('event_id', $event->id)->find($primaryCategoryId);
+        $category = TicketCategory::where('event_id', $event->id)
+            ->where('is_active', true)
+            ->find($primaryCategoryId);
 
         if (!$category) {
             return back()->withInput()->withErrors([
@@ -109,7 +114,7 @@ class OrderController extends Controller
 
         // --- Validasi kategori cadangan ---
         foreach ($categoryChoices->skip(1) as $choice) {
-            if (!TicketCategory::where('event_id', $event->id)->where('id', $choice['ticket_category_id'])->exists()) {
+            if (!TicketCategory::where('event_id', $event->id)->where('is_active', true)->where('id', $choice['ticket_category_id'])->exists()) {
                 return back()->withInput()->withErrors([
                     'category_choices' => 'Salah satu kategori cadangan tidak valid untuk event ini.',
                 ]);
@@ -160,20 +165,45 @@ class OrderController extends Controller
         $activeCustomFields = $event->customFields->where('is_active', true);
 
         foreach ($activeCustomFields as $field) {
-            $rules["custom_fields.{$field->id}"] = $field->is_required
-                ? 'required|string|max:1000'
-                : 'nullable|string|max:1000';
+            $fieldRules = [$field->is_required ? 'required' : 'nullable', 'string', 'max:1000'];
+
+            if ($field->field_type === 'select' && !empty($field->options)) {
+                $fieldRules[] = Rule::in($field->options);
+            }
+
+            $rules["custom_fields.{$field->id}"] = $fieldRules;
+        }
+
+        $requestedQty = (int) $request->input('qty', 1);
+        if ($event->guest_enabled && $event->guest_mode === 'multi_guest' && $requestedQty > 1) {
+            for ($i = 2; $i <= $requestedQty; $i++) {
+                $rules["guest_nik_{$i}"] = 'required|digits:16';
+            }
         }
 
         $request->validate($rules);
 
         $qty = (int) $request->qty;
 
+        if ($event->require_unique_identity_number && $event->guest_enabled && $event->guest_mode === 'multi_guest' && $qty > 1) {
+            $identityNumbers = collect([$request->identity_number])
+                ->merge(collect(range(2, $qty))->map(fn ($i) => $request->input("guest_nik_{$i}")))
+                ->filter()
+                ->map(fn ($value) => trim((string) $value));
+
+            if ($identityNumbers->duplicates()->isNotEmpty()) {
+                return back()->withInput()->withErrors([
+                    'identity_number' => 'NIK pemesan dan guest tambahan tidak boleh sama.',
+                ]);
+            }
+        }
+
         // --- Cek slot event ---
+        // One order consumes one slot, regardless of its ticket qty.
         $availableSlots = $event->resolved_available_slots;
-        if ($availableSlots !== null && $qty > $availableSlots) {
+        if ($availableSlots !== null && $availableSlots < 1) {
             return back()->withInput()->withErrors([
-                'qty' => "Slot tidak mencukupi. Sisa slot yang tersedia adalah {$availableSlots}.",
+                'qty' => 'Slot untuk event ini sudah penuh.',
             ]);
         }
 
@@ -184,7 +214,7 @@ class OrderController extends Controller
                 ->whereNotIn('order_status', ['failed', 'cancelled'])
                 ->count();
 
-            if ($soldCategory + $qty > $category->slot_limit) {
+            if ($soldCategory + 1 > $category->slot_limit) {
                 return back()->withInput()->withErrors([
                     'category_choices' => 'Slot untuk kategori utama sudah penuh atau tidak mencukupi.',
                 ]);
@@ -198,7 +228,7 @@ class OrderController extends Controller
                 ->whereNotIn('order_status', ['failed', 'cancelled'])
                 ->count();
 
-            if ($soldPhase + $qty > $phase->slot_limit) {
+            if ($soldPhase + 1 > $phase->slot_limit) {
                 return back()->withInput()->withErrors([
                     'sale_phase_id' => 'Slot untuk sale phase ini sudah penuh atau tidak mencukupi.',
                 ]);
@@ -220,128 +250,245 @@ class OrderController extends Controller
         }
 
         // --- Simpan order dalam database transaction ---
+        $screenshotPath = null;
+
         try {
-            $linkToken = (new TelegramLinkTokenService())->generate($event);
+            // Verify the uploaded file is really an image. The server may
+            // not have fileinfo, so do not rely on the client extension.
+            $screenshotFile = $request->file('social_media_screenshot');
+            $imageInfo = $screenshotFile ? @getimagesize($screenshotFile->getRealPath()) : false;
+            $imageExtensions = [
+                'image/jpeg' => 'jpg',
+                'image/png'  => 'png',
+                'image/webp' => 'webp',
+            ];
 
-            $screenshotPath = null;
-            if ($request->hasFile('social_media_screenshot')) {
-                $screenshotFile = $request->file('social_media_screenshot');
-                $screenshotName = uniqid() . '_' . time() . '.' . $screenshotFile->getClientOriginalExtension();
-                $screenshotPath = $screenshotFile->storeAs('social_media_screenshots', $screenshotName, config('filesystems.default'));
-            }
-
-            $order = Order::create([
-                'order_code'          => 'WRTX-' . date('Y') . '-' . strtoupper(Str::random(6)),
-                'event_id'            => $event->id,
-                'sale_phase_id'       => $phase->id,
-                'ticket_category_id'  => $category->id,
-                'qty'                 => $qty,
-                'title'               => $request->title ?? null,
-                'birth_date'          => $request->birth_date ?? null,
-                'gender'              => $request->gender ?? null,
-                'city'                => $request->city ?? null,
-                'payment_method'      => $request->payment_method ?? null,
-                'full_name'           => $request->full_name,
-                'phone_number'        => $request->phone_number,
-                'email'               => $request->email,
-                'identity_number'     => $request->identity_number,
-                'telegram_username'   => $request->telegram_username,
-                'social_media_screenshot' => $screenshotPath,
-                'telegram_link_token' => $linkToken,
-                'service_fee_total'   => $serviceFeeTotal,
-                'ticket_price_total'  => $ticketPriceTotal,
-                'admin_fee'           => 0,
-                'grand_total'         => $grandTotal,
-                'payment_mode'        => $category->payment_mode,
-                'payment_status'      => 'unpaid',
-                'order_status'        => 'pending_link',
-                'membership_code'     => $request->membership_code ?? null,
-                'device_token'        => $deviceToken,
-            ]);
-
-            // Simpan semua pilihan kategori ke pivot table
-            foreach ($categoryChoices as $choice) {
-                OrderCategoryChoice::create([
-                    'order_id'           => $order->id,
-                    'ticket_category_id' => $choice['ticket_category_id'],
-                    'priority'           => $choice['priority'],
+            if (!$imageInfo || !isset($imageExtensions[$imageInfo['mime'] ?? ''])) {
+                return back()->withInput()->withErrors([
+                    'social_media_screenshot' => 'Screenshot harus berupa gambar JPG, PNG, atau WebP yang valid.',
                 ]);
             }
 
-            // Guest data
-            if ($event->guest_enabled && $event->guest_mode === 'multi_guest' && $qty > 1) {
-                OrderGuest::create([
-                    'order_id'        => $order->id,
-                    'ticket_position' => 1,
-                    'guest_type'      => 'main_buyer',
-                    'title'           => $request->title ?? null,
-                    'full_name'       => $request->full_name,
-                    'identity_number' => $request->identity_number,
+            $screenshotName = Str::uuid() . '.' . $imageExtensions[$imageInfo['mime']];
+            $screenshotPath = $screenshotFile->storeAs(
+                'social_media_screenshots',
+                $screenshotName,
+                'local' // private disk; admins use an authorized route
+            );
+
+            $order = DB::transaction(function () use (
+                $request,
+                $event,
+                $phase,
+                $category,
+                $categoryChoices,
+                $activeCustomFields,
+                $qty,
+                $deviceToken,
+                $screenshotPath,
+                $serviceFeeTotal,
+                $ticketPriceTotal,
+                $grandTotal
+            ) {
+                // Serialize slot allocation for this event. Lock rows in a
+                // consistent order to avoid deadlocks between requests.
+                $lockedEvent = Event::whereKey($event->id)->lockForUpdate()->firstOrFail();
+                $lockedPhase = SalePhase::whereKey($phase->id)
+                    ->where('event_id', $lockedEvent->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+                $lockedCategories = TicketCategory::whereIn(
+                        'id',
+                        $categoryChoices->pluck('ticket_category_id')->all()
+                    )
+                    ->where('event_id', $lockedEvent->id)
+                    ->where('is_active', true)
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('id');
+
+                if ($lockedCategories->count() !== $categoryChoices->count()) {
+                    throw ValidationException::withMessages([
+                        'category_choices' => 'Salah satu kategori tiket tidak lagi tersedia.',
+                    ]);
+                }
+
+                if (in_array($lockedEvent->status, ['finished', 'slot_penuh'], true)
+                    || $lockedPhase->status === 'closed') {
+                    throw ValidationException::withMessages([
+                        'event_id' => 'Pendaftaran untuk event ini sudah ditutup.',
+                    ]);
+                }
+
+                $existingOrder = Order::withoutGlobalScope(HideUnlinkedOrdersScope::class)
+                    ->where('device_token', $deviceToken)
+                    ->where('event_id', $lockedEvent->id)
+                    ->whereNotIn('order_status', ['cancelled', 'failed'])
+                    ->first();
+
+                if ($existingOrder) {
+                    throw ValidationException::withMessages([
+                        'event_id' => 'Kamu sudah pernah order untuk event ini. Order kamu (' . $existingOrder->order_code . ') sedang diproses.',
+                    ]);
+                }
+
+                // Re-check inside the lock: this order needs one slot,
+                // even when it requests multiple tickets.
+                $availableSlots = $lockedEvent->resolved_available_slots;
+                if ($availableSlots !== null && $availableSlots < 1) {
+                    throw ValidationException::withMessages([
+                        'qty' => 'Slot untuk event ini sudah penuh.',
+                    ]);
+                }
+
+                $lockedCategory = $lockedCategories->get($category->id);
+
+                if ($lockedCategory->slot_limit !== null) {
+                    $usedCategorySlots = Order::withoutGlobalScopes()
+                        ->where('ticket_category_id', $lockedCategory->id)
+                        ->whereNotIn('order_status', ['failed', 'cancelled'])
+                        ->count();
+
+                    if ($usedCategorySlots + 1 > $lockedCategory->slot_limit) {
+                        throw ValidationException::withMessages([
+                            'category_choices' => 'Slot untuk kategori utama sudah penuh atau tidak mencukupi.',
+                        ]);
+                    }
+                }
+
+                if ($lockedPhase->slot_limit !== null) {
+                    $usedPhaseSlots = Order::withoutGlobalScopes()
+                        ->where('sale_phase_id', $lockedPhase->id)
+                        ->whereNotIn('order_status', ['failed', 'cancelled'])
+                        ->count();
+
+                    if ($usedPhaseSlots + 1 > $lockedPhase->slot_limit) {
+                        throw ValidationException::withMessages([
+                            'sale_phase_id' => 'Slot untuk sale phase ini sudah penuh atau tidak mencukupi.',
+                        ]);
+                    }
+                }
+
+                $linkToken = (new TelegramLinkTokenService())->generate($lockedEvent);
+
+                $order = Order::create([
+                    'order_code'          => 'WRTX-' . date('Y') . '-' . strtoupper(Str::random(10)),
+                    'event_id'            => $lockedEvent->id,
+                    'sale_phase_id'       => $lockedPhase->id,
+                    'ticket_category_id'  => $lockedCategory->id,
+                    'qty'                 => $qty,
+                    'title'               => $request->title ?? null,
+                    'birth_date'          => $request->birth_date ?? null,
+                    'gender'              => $request->gender ?? null,
+                    'city'                => $request->city ?? null,
+                    'payment_method'      => $request->payment_method ?? null,
+                    'full_name'           => $request->full_name,
+                    'phone_number'        => $request->phone_number,
+                    'email'               => $request->email,
+                    'identity_number'     => $request->identity_number,
+                    'telegram_username'   => $request->telegram_username,
+                    'social_media_screenshot' => $screenshotPath,
+                    'telegram_link_token' => $linkToken,
+                    'service_fee_total'   => $serviceFeeTotal,
+                    'ticket_price_total'  => $ticketPriceTotal,
+                    'admin_fee'           => 0,
+                    'grand_total'         => $grandTotal,
+                    'payment_mode'        => $lockedCategory->payment_mode,
+                    'payment_status'      => 'unpaid',
+                    'order_status'        => 'pending_link',
+                    'membership_code'     => $request->membership_code ?? null,
+                    'device_token'        => $deviceToken,
                 ]);
 
-                for ($i = 2; $i <= $qty; $i++) {
-                    $guestNik = $request->input("guest_nik_{$i}");
-                    if ($guestNik) {
+                foreach ($categoryChoices as $choice) {
+                    OrderCategoryChoice::create([
+                        'order_id'           => $order->id,
+                        'ticket_category_id' => $choice['ticket_category_id'],
+                        'priority'           => $choice['priority'],
+                    ]);
+                }
+
+                if ($lockedEvent->guest_enabled && $lockedEvent->guest_mode === 'multi_guest' && $qty > 1) {
+                    OrderGuest::create([
+                        'order_id'        => $order->id,
+                        'ticket_position' => 1,
+                        'guest_type'      => 'main_buyer',
+                        'title'           => $request->title ?? null,
+                        'full_name'       => $request->full_name,
+                        'identity_number' => $request->identity_number,
+                    ]);
+
+                    for ($i = 2; $i <= $qty; $i++) {
                         OrderGuest::create([
                             'order_id'        => $order->id,
                             'ticket_position' => $i,
                             'guest_type'      => 'additional_guest',
-                            'title'           => ($event->same_title_for_guest ? ($request->title ?? null) : null),
+                            'title'           => ($lockedEvent->same_title_for_guest ? ($request->title ?? null) : null),
                             'full_name'       => null,
-                            'identity_number' => $guestNik,
+                            'identity_number' => $request->input("guest_nik_{$i}"),
                         ]);
                     }
                 }
-            }
 
-            // Custom fields
-            foreach ($activeCustomFields as $field) {
-                $value = $request->input("custom_fields.{$field->id}");
-                if ($value !== null && $value !== '') {
-                    OrderCustomField::create([
-                        'order_id'        => $order->id,
-                        'custom_field_id' => $field->id,
-                        'value'           => $value,
-                    ]);
+                foreach ($activeCustomFields as $field) {
+                    $value = $request->input("custom_fields.{$field->id}");
+                    if ($value !== null && $value !== '') {
+                        OrderCustomField::create([
+                            'order_id'        => $order->id,
+                            'custom_field_id' => $field->id,
+                            'value'           => $value,
+                        ]);
+                    }
                 }
-            }
+
+                return $order;
+            });
 
             Cache::forget('active_events');
             Cache::forget('home_stats');
 
-            // Notifikasi admin (non-blocking)
             try {
                 \App\Models\AdminNotification::notifyNewOrder($order->load('event'));
             } catch (\Throwable $e) {
                 Log::warning('AdminNotification gagal dibuat: ' . $e->getMessage());
             }
 
-            // Notifikasi order baru ke bot Telegram admin via n8n (non-blocking)
             dispatch(new \App\Jobs\TriggerN8nWebhook([
                 'event_type' => 'order_created',
                 'order_id'   => $order->id,
             ]));
 
-            // Set device_token cookie (2 tahun, httpOnly, sameSite Lax)
             $cookie = Cookie::make(
                 'device_token',
                 $deviceToken,
-                60 * 24 * 365 * 2, // 2 tahun dalam menit
+                60 * 24 * 365 * 2,
                 '/',
                 null,
-                false,  // secure (false for local dev, set true in production)
-                true,   // httpOnly
-                false,  // raw
-                'Lax'   // sameSite
+                app()->environment('production') || $request->isSecure(),
+                true,
+                false,
+                'Lax'
             );
 
             return redirect()->route('order.success', $order->order_code)
                 ->withCookie($cookie);
 
+        } catch (ValidationException $e) {
+            if ($screenshotPath) {
+                Storage::disk('local')->delete($screenshotPath);
+            }
+
+            throw $e;
         } catch (\Throwable $e) {
-            Log::error('Order store error: ' . $e->getMessage(), [
-                'trace' => $e->getTraceAsString(),
-                'request' => $request->except(['_token']),
+            if ($screenshotPath) {
+                Storage::disk('local')->delete($screenshotPath);
+            }
+
+            // Never log the submitted identity/contact/membership data.
+            Log::error('Order store error', [
+                'exception' => class_basename($e),
+                'event_id'  => $event->id,
             ]);
 
             return back()->withInput()->withErrors([
@@ -356,7 +503,7 @@ class OrderController extends Controller
 
         $order = Order::withoutGlobalScope(\App\Models\Scopes\HideUnlinkedOrdersScope::class)
             ->where('order_code', $orderCode)
-            ->with(['event', 'salePhase', 'ticketCategory', 'guests', 'categoryChoices.ticketCategory'])
+            ->with(['event:id,title', 'salePhase:id,name', 'ticketCategory:id,name'])
             ->firstOrFail();
 
         $telegramBotUsername = \App\Models\Setting::get('telegram_bot_username', '');
@@ -378,7 +525,17 @@ class OrderController extends Controller
         }
 
         return Inertia::render('Public/OrderSuccess', [
-            'order'             => $order,
+            // Only fields rendered by OrderSuccess.jsx. Do not serialize
+            // identity/contact/token/screenshot data to this public page.
+            'order' => [
+                'order_code'   => $order->order_code,
+                'order_status' => $order->order_status,
+                'qty'          => $order->qty,
+                'grand_total'  => $order->grand_total,
+                'event'        => ['title' => $order->event->title ?? '-'],
+                'sale_phase'   => ['name' => $order->salePhase->name ?? '-'],
+                'ticket_category' => ['name' => $order->ticketCategory->name ?? '-'],
+            ],
             'telegramLinkUrl'   => $telegramLinkUrl,
             'whatsappLinkUrl'   => $whatsappLinkUrl,
             'telegramGroupLink' => \App\Models\Setting::get('telegram_group_link', '#'),

@@ -111,6 +111,9 @@ class Event extends Model
             return null;
         }
 
+        // One slot is consumed per order/customer, regardless of qty.
+        // Pending-link orders still reserve their slot until they
+        // expire or are cancelled.
         $usedSlots = Order::withoutGlobalScopes()
             ->where('event_id', $this->id)
             ->whereNotIn('order_status', ['failed', 'cancelled'])

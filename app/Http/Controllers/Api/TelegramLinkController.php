@@ -16,7 +16,7 @@ class TelegramLinkController extends Controller
         $secret   = Setting::get('n8n_webhook_secret', '');
         $incoming = $request->header('X-Wartix-Secret', '');
 
-        if ($secret && !hash_equals($secret, $incoming)) {
+        if (!$secret || !hash_equals($secret, $incoming)) {
             return response()->json(['valid' => false, 'message' => 'Unauthorized'], 401);
         }
 
@@ -56,6 +56,7 @@ class TelegramLinkController extends Controller
             'telegram_user_id'   => $request->input('telegram_user_id'),
             'telegram_username'  => $request->input('telegram_username') ?: $order->telegram_username,
             'telegram_linked_at' => now(),
+            'telegram_link_token' => null,
             'order_status'       => 'waiting',
         ]);
 

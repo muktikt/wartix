@@ -17,7 +17,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
     // Auth
     Route::get('login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('login', [AuthController::class, 'login'])->name('login.post');
+    Route::post('login', [AuthController::class, 'login'])
+        ->middleware('throttle:5,1')
+        ->name('login.post');
     Route::post('logout', [AuthController::class, 'logout'])->name('logout');
 
     // Protected
@@ -38,6 +40,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         // Orders
         Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
         Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
+        Route::get('orders/{order}/screenshot', [OrderController::class, 'screenshot'])->name('orders.screenshot');
         Route::patch('orders/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.status');
         Route::delete('orders/{order}', [OrderController::class, 'destroy'])->name('orders.destroy');
 

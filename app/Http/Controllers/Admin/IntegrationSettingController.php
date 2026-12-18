@@ -10,6 +10,15 @@ class IntegrationSettingController extends Controller
     public function index()
     {
         $settings = Setting::pluck('value', 'key');
+
+        // Never send stored secrets back to the browser. An empty secret
+        // field on submit means "keep the existing value" (see update()).
+        foreach ($settings->keys() as $key) {
+            if (Setting::isSecretKey($key)) {
+                $settings[$key] = '';
+            }
+        }
+
         return view('admin.integrations.index', compact('settings'));
     }
 
@@ -72,9 +81,18 @@ class IntegrationSettingController extends Controller
         ];
 
         foreach ($keys as $key) {
-            if ($request->has($key)) {
-                Setting::set($key, $request->get($key));
+            if (!$request->has($key)) {
+                continue;
             }
+
+            $value = $request->get($key);
+
+            // Secret fields are rendered empty; blank means unchanged.
+            if (Setting::isSecretKey($key) && ($value === null || trim((string) $value) === '')) {
+                continue;
+            }
+
+            Setting::set($key, $value);
         }
 
         Setting::set('threads_auto_post', $request->boolean('threads_auto_post') ? '1' : '0');

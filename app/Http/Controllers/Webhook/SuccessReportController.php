@@ -8,8 +8,10 @@ use App\Models\Setting;
 use App\Models\TicketCategory;
 use App\Jobs\CreateDompetxPayment;
 use App\Jobs\SendTelegramNotification;
+use App\Events\SuccessLogAdminCreated;
 use App\Events\SuccessLogCreated;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class SuccessReportController extends Controller
@@ -19,79 +21,95 @@ class SuccessReportController extends Controller
         $secret   = Setting::get('n8n_webhook_secret', '');
         $incoming = $request->header('X-Wartix-Secret', '');
 
-        if ($secret && !hash_equals($secret, $incoming)) {
+        // Fail closed: an unconfigured secret must never authenticate a
+        // request that can mark an order successful and trigger payment.
+        if (!$secret || !hash_equals($secret, $incoming)) {
             return response()->json(['error' => 'Unauthorized'], 401);
         }
 
-        $request->validate([
+        $validated = $request->validate([
             'email'        => 'required|email',
-            'status'       => 'required|string',
-            'keyword'      => 'nullable|string',
-            'package_name' => 'nullable|string',
-            'raw_report'   => 'nullable|string',
+            'status'       => 'required|string|in:success',
+            'keyword'      => 'nullable|string|max:255',
+            'package_name' => 'nullable|string|max:255',
+            'raw_report'   => 'nullable|string|max:5000',
         ]);
 
-        $email       = $request->input('email');
-        $keyword     = strtolower(trim($request->input('keyword', '')));
-        $packageName = trim($request->input('package_name', ''));
-        $rawReport   = $request->input('raw_report', '');
+        $email       = $validated['email'];
+        $keyword     = strtolower(trim($validated['keyword'] ?? ''));
+        $packageName = trim($validated['package_name'] ?? '');
+        $rawReport   = $validated['raw_report'] ?? '';
 
-        $order = Order::where('email', $email)
-            ->where('order_status', 'waiting')
-            ->with(['event', 'salePhase', 'categoryChoices.ticketCategory'])
-            ->latest()
-            ->first();
+        $result = DB::transaction(function () use ($email, $keyword, $packageName, $rawReport) {
+            $order = Order::where('email', $email)
+                ->where('order_status', 'waiting')
+                ->latest()
+                ->lockForUpdate()
+                ->first();
 
-        if (!$order) {
-            Log::warning("SuccessReport: no waiting order for email {$email}");
+            if (!$order) {
+                return null;
+            }
+
+            $order->load(['event', 'salePhase', 'categoryChoices.ticketCategory']);
+
+            if ($order->categoryChoices->isEmpty()) {
+                return null;
+            }
+
+            $matchedCategory = $this->matchCategory($rawReport, $order, $keyword, $packageName);
+
+            $qty              = $order->qty;
+            $serviceFeeTotal  = $matchedCategory->fee_per_ticket * $qty;
+            $ticketPriceTotal = 0;
+            $grandTotal       = 0;
+
+            if ($matchedCategory->payment_mode === 'service_fee_only') {
+                $grandTotal = $serviceFeeTotal;
+            } elseif ($matchedCategory->payment_mode === 'full_payment') {
+                $ticketPriceTotal = $matchedCategory->ticket_price * $qty;
+                $grandTotal       = $serviceFeeTotal + $ticketPriceTotal;
+            } elseif ($matchedCategory->payment_mode === 'custom_payment') {
+                $grandTotal = $matchedCategory->custom_payment_amount ?? $serviceFeeTotal;
+            }
+
+            $order->update([
+                'order_status'       => 'success',
+                'ticket_category_id' => $matchedCategory->id,
+                'service_fee_total'  => $serviceFeeTotal,
+                'ticket_price_total' => $ticketPriceTotal,
+                'grand_total'        => $grandTotal,
+                'payment_mode'       => $matchedCategory->payment_mode,
+            ]);
+            $order->setRelation('ticketCategory', $matchedCategory);
+
+            $log = SuccessLog::create([
+                'order_id'           => $order->id,
+                'event_id'           => $order->event_id,
+                'sale_phase_id'      => $order->sale_phase_id,
+                'ticket_category_id' => $matchedCategory->id,
+                'email'              => $order->email,
+                'username'           => $order->telegram_username,
+                'qty'                => $order->qty,
+                'status'             => 'success',
+                'raw_report'         => $rawReport,
+            ]);
+
+            return [$order, $log, $matchedCategory, $grandTotal];
+        });
+
+        if (!$result) {
+            Log::warning('SuccessReport: no waiting order for submitted email');
             return response()->json([
                 'found'   => false,
-                'message' => "Tidak ada order aktif untuk email {$email}",
+                'message' => 'Tidak ada order aktif untuk email tersebut',
             ], 404);
         }
 
-        // Match kategori yang berhasil berdasarkan keyword/nama paket dari pesan bot
-        $matchedCategory = $this->matchCategory($rawReport, $order, $keyword, $packageName);
-
-        // Hitung ulang fee sesuai kategori yang match
-        $qty              = $order->qty;
-        $serviceFeeTotal  = $matchedCategory->fee_per_ticket * $qty;
-        $ticketPriceTotal = 0;
-        $grandTotal       = 0;
-
-        if ($matchedCategory->payment_mode === 'service_fee_only') {
-            $grandTotal = $serviceFeeTotal;
-        } elseif ($matchedCategory->payment_mode === 'full_payment') {
-            $ticketPriceTotal = $matchedCategory->ticket_price * $qty;
-            $grandTotal       = $serviceFeeTotal + $ticketPriceTotal;
-        } elseif ($matchedCategory->payment_mode === 'custom_payment') {
-            $grandTotal = $matchedCategory->custom_payment_amount ?? $serviceFeeTotal;
-        }
-
-        // Update order: status + kategori yang match + fee final
-        $order->update([
-            'order_status'       => 'success',
-            'ticket_category_id' => $matchedCategory->id,
-            'service_fee_total'  => $serviceFeeTotal,
-            'ticket_price_total' => $ticketPriceTotal,
-            'grand_total'        => $grandTotal,
-            'payment_mode'       => $matchedCategory->payment_mode,
-        ]);
-
-        // Success log
-        $log = SuccessLog::create([
-            'order_id'           => $order->id,
-            'event_id'           => $order->event_id,
-            'sale_phase_id'      => $order->sale_phase_id,
-            'ticket_category_id' => $matchedCategory->id,
-            'email'              => $order->email,
-            'username'           => $order->telegram_username,
-            'qty'                => $order->qty,
-            'status'             => 'success',
-            'raw_report'         => $rawReport,
-        ]);
+        [$order, $log, $matchedCategory, $grandTotal] = $result;
 
         broadcast(new SuccessLogCreated($log, $order))->toOthers();
+        broadcast(new SuccessLogAdminCreated($log, $order))->toOthers();
 
         $chatId = $order->telegram_chat_id;
         // Untuk WhatsApp, notif sukses digabung dengan pesan QRIS di CreateDompetxPayment
@@ -104,12 +122,11 @@ class SuccessReportController extends Controller
             ]));
         }
 
-        // Generate QRIS sesuai fee kategori yang match
         dispatch(new CreateDompetxPayment($order->id));
 
         \App\Models\AdminNotification::notifySuccessReport($order);
 
-        Log::info("SuccessReport: order {$order->order_code} matched to '{$matchedCategory->name}', fee Rp{$grandTotal}");
+        Log::info("SuccessReport: order {$order->order_code} marked success");
 
         return response()->json([
             'found'         => true,

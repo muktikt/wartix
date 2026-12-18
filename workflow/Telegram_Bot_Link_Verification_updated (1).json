@@ -135,7 +135,7 @@
           "parameters": [
             {
               "name": "X-Wartix-Secret",
-              "value": "4JH2tJvXDuQpkkCRlONJoNhGS7dGZ1mMTmhlta1M"
+              "value": "REPLACE_WITH_ROTATED_N8N_WEBHOOK_SECRET"
             },
             {
               "name": "Content-Type",
@@ -348,7 +348,7 @@
           "parameters": [
             {
               "name": "X-Wartix-Secret",
-              "value": "4JH2tJvXDuQpkkCRlONJoNhGS7dGZ1mMTmhlta1M"
+              "value": "REPLACE_WITH_ROTATED_N8N_WEBHOOK_SECRET"
             },
             {
               "name": "Content-Type",

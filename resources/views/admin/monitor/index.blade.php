@@ -104,46 +104,65 @@
 </div>
 
 <script>
-window.Echo.channel('success-monitor-admin')
-    .listen('.success.log.created', (data) => {
-        const feed     = document.getElementById('liveFeed');
-        const table    = document.getElementById('monitorTable');
-        const d        = data.adminData;
+document.addEventListener('DOMContentLoaded', () => {
+    window.Echo?.private('success-monitor-admin')
+        .listen('.success.log.created', (data) => {
+            const feed = document.getElementById('liveFeed');
+            const table = document.getElementById('monitorTable');
+            const d = data.adminData;
+            if (!feed || !table || !d) return;
 
-        // Clear placeholder
-        if (feed.querySelector('.text-center')) {
-            feed.innerHTML = '';
-        }
+            const placeholder = feed.querySelector('.text-center');
+            if (placeholder) placeholder.remove();
 
-        // Add to live feed
-        const feedRow = document.createElement('div');
-        feedRow.className = 'flex items-center gap-3 px-4 py-2.5 bg-green-50 border-l-2 border-green-500 animate-pulse';
-        feedRow.innerHTML = `
-            <span class="text-xs bg-green-500 text-white px-2 py-0.5 rounded font-semibold">SUCCESS</span>
-            <span class="text-xs font-medium text-gray-900">${d.order_code}</span>
-            <span class="text-xs text-gray-600">${d.email}</span>
-            <span class="text-xs text-gray-400 ml-auto">${d.event} | ${d.phase} | ${d.category} x${d.qty}</span>
-        `;
-        feed.prepend(feedRow);
-        setTimeout(() => feedRow.classList.remove('animate-pulse', 'bg-green-50', 'border-green-500'), 3000);
+            const makeSpan = (className, text) => {
+                const el = document.createElement('span');
+                el.className = className;
+                el.textContent = text ?? '-';
+                return el;
+            };
 
-        // Add to table
-        const tableRow = document.createElement('tr');
-        tableRow.className = 'hover:bg-gray-50 bg-green-50 transition-colors';
-        tableRow.innerHTML = `
-            <td class="px-4 py-3 text-xs font-mono text-gray-700">${d.order_code}</td>
-            <td class="px-4 py-3 text-xs text-gray-600">${d.email}</td>
-            <td class="px-4 py-3 text-xs text-gray-600">${d.event}</td>
-            <td class="px-4 py-3 text-xs text-gray-600">${d.phase}</td>
-            <td class="px-4 py-3 text-xs text-gray-600">${d.category}</td>
-            <td class="px-4 py-3 text-xs text-gray-600">x${d.qty}</td>
-            <td class="px-4 py-3">
-                <span class="text-xs bg-green-50 text-green-700 px-2 py-0.5 rounded font-medium">SUCCESS</span>
-            </td>
-            <td class="px-4 py-3 text-xs text-gray-400">just now</td>
-        `;
-        table.prepend(tableRow);
-        setTimeout(() => tableRow.classList.remove('bg-green-50'), 3000);
-    });
+            const feedRow = document.createElement('div');
+            feedRow.className = 'flex items-center gap-3 px-4 py-2.5 bg-green-50 border-l-2 border-green-500 animate-pulse';
+            feedRow.append(
+                makeSpan('text-xs bg-green-500 text-white px-2 py-0.5 rounded font-semibold', 'SUCCESS'),
+                makeSpan('text-xs font-medium text-gray-900', d.order_code),
+                makeSpan('text-xs text-gray-600', d.email),
+                makeSpan('text-xs text-gray-400 ml-auto', `${d.event} | ${d.phase} | ${d.category} x${d.qty}`)
+            );
+            feed.prepend(feedRow);
+            setTimeout(() => feedRow.classList.remove('animate-pulse', 'bg-green-50', 'border-green-500'), 3000);
+
+            const tableRow = document.createElement('tr');
+            tableRow.className = 'hover:bg-gray-50 bg-green-50 transition-colors';
+            const cells = [
+                ['px-4 py-3 text-xs font-mono text-gray-700', d.order_code],
+                ['px-4 py-3 text-xs text-gray-600', d.email],
+                ['px-4 py-3 text-xs text-gray-600', d.event],
+                ['px-4 py-3 text-xs text-gray-600', d.phase],
+                ['px-4 py-3 text-xs text-gray-600', d.category],
+                ['px-4 py-3 text-xs text-gray-600', `x${d.qty}`],
+                ['px-4 py-3 text-xs text-gray-400', 'just now'],
+            ];
+            cells.forEach(([className, text], index) => {
+                const td = document.createElement('td');
+                td.className = className;
+                if (index === 5) {
+                    const badge = makeSpan('text-xs bg-green-50 text-green-700 px-2 py-0.5 rounded font-medium', 'SUCCESS');
+                    const qtyCell = document.createElement('td');
+                    qtyCell.className = className;
+                    qtyCell.textContent = text;
+                    tableRow.append(qtyCell);
+                    td.className = 'px-4 py-3';
+                    td.append(badge);
+                } else {
+                    td.textContent = text ?? '-';
+                }
+                tableRow.append(td);
+            });
+            table.prepend(tableRow);
+            setTimeout(() => tableRow.classList.remove('bg-green-50'), 3000);
+        });
+});
 </script>
 @endsection

@@ -23,17 +23,27 @@ class Order extends Model
         'birth_date'         => 'date',
     ];
 
-    protected $appends = ['social_media_screenshot_url'];
+    /**
+     * Defense in depth: these fields must never be serialized to Inertia,
+     * JSON, or broadcasts merely because an Order model was passed along.
+     * Direct property access in authorized admin Blade views still works.
+     */
+    protected $hidden = [
+        'identity_number',
+        'membership_code',
+        'device_token',
+        'telegram_link_token',
+        'telegram_chat_id',
+        'telegram_user_id',
+        'social_media_screenshot',
+        'social_media_screenshot_url',
+    ];
 
     public function getSocialMediaScreenshotUrlAttribute(): ?string
     {
-        if (!$this->social_media_screenshot) {
-            return null;
-        }
-        if (str_starts_with($this->social_media_screenshot, 'http://') || str_starts_with($this->social_media_screenshot, 'https://')) {
-            return $this->social_media_screenshot;
-        }
-        return \Illuminate\Support\Facades\Storage::disk(config('filesystems.default'))->url($this->social_media_screenshot);
+        // Screenshots are private uploads. Admins must use the authorized
+        // admin.orders.screenshot route instead of a public storage URL.
+        return null;
     }
 
     /**

@@ -14,11 +14,7 @@ class DompetxCallbackController extends Controller
         $signature = $request->header('X-DOMPAY-Signature', '');
         $timestamp = $request->header('X-DOMPAY-Timestamp', '');
 
-        Log::info('DompetX callback received', [
-            'signature' => $signature,
-            'timestamp' => $timestamp,
-            'body'      => $rawBody,
-        ]);
+        Log::info('DompetX callback received');
 
         $data   = $request->all();
         $result = $dompetx->handleCallback($data, $rawBody, $signature, $timestamp);
