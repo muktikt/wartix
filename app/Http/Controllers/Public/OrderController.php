@@ -366,9 +366,21 @@ class OrderController extends Controller
             $telegramLinkUrl = "https://t.me/{$telegramBotUsername}?start={$order->telegram_link_token}";
         }
 
+        $whatsappBotNumber = (string) (\App\Models\Setting::get('whatsapp_bot_number') ?: env('WHATSAPP_BOT_NUMBER', ''));
+        $waDigits          = preg_replace('/\D+/', '', $whatsappBotNumber) ?? '';
+        if (str_starts_with($waDigits, '0')) {
+            $waDigits = '62' . substr($waDigits, 1);
+        }
+
+        $whatsappLinkUrl = null;
+        if ($waDigits !== '' && $order->telegram_link_token && $order->order_status === 'pending_link') {
+            $whatsappLinkUrl = "https://wa.me/{$waDigits}?text=" . rawurlencode($order->telegram_link_token);
+        }
+
         return Inertia::render('Public/OrderSuccess', [
-            'order'            => $order,
-            'telegramLinkUrl'  => $telegramLinkUrl,
+            'order'             => $order,
+            'telegramLinkUrl'   => $telegramLinkUrl,
+            'whatsappLinkUrl'   => $whatsappLinkUrl,
             'telegramGroupLink' => \App\Models\Setting::get('telegram_group_link', '#'),
         ]);
     }

@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react';
 import PublicLayout from '../../Layouts/PublicLayout';
 import { formatRp } from '../../utils/format';
 
-export default function OrderSuccess({ order, telegramLinkUrl, telegramGroupLink }) {
+export default function OrderSuccess({ order, telegramLinkUrl, whatsappLinkUrl, telegramGroupLink }) {
     const categoryName = order?.ticket_category?.name
         ?? order?.category_choices?.[0]?.ticket_category?.name
         ?? '-';
@@ -34,7 +34,7 @@ export default function OrderSuccess({ order, telegramLinkUrl, telegramGroupLink
                         </h1>
                         <p className="text-xs sm:text-sm text-gray-500 mb-5 leading-relaxed">
                             {isCancelled 
-                                ? 'Waktu konfirmasi Telegram telah berakhir (10 menit) sehingga order dibatalkan otomatis.'
+                                ? 'Waktu konfirmasi order telah berakhir (10 menit) sehingga order dibatalkan otomatis.'
                                 : 'Tim Warindong akan segera memproses order kamu.'
                             }
                         </p>
@@ -76,25 +76,37 @@ export default function OrderSuccess({ order, telegramLinkUrl, telegramGroupLink
                             </div>
                         </div>
 
-                        {!isCancelled && telegramLinkUrl ? (
-                            <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4 mb-5">
-                                <p className="text-xs text-blue-800 mb-3 text-center font-medium">
-                                    Konfirmasi order kamu via Bot Telegram Warindong:
+                        {!isCancelled && (whatsappLinkUrl || telegramLinkUrl) ? (
+                            <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4 mb-5 space-y-2.5">
+                                <p className="text-xs text-blue-800 mb-1 text-center font-medium">
+                                    Pilih platform untuk konfirmasi & terima notifikasi order kamu:
                                 </p>
-                                <a
-                                    href={telegramLinkUrl}
-                                    className="block w-full text-center bg-[#229ED9] hover:bg-[#1e8dcc] text-white text-sm font-semibold py-2.5 rounded-xl transition-colors shadow-md shadow-blue-200"
-                                >
-                                    Buka Bot Telegram Warindong
-                                </a>
-                                <p className="text-[11px] text-blue-600/80 mt-2 text-center">
-                                    Klik tombol di atas untuk konfirmasi & aktivasi order kamu.
+                                {whatsappLinkUrl && (
+                                    <a
+                                        href={whatsappLinkUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="block w-full text-center bg-[#25D366] hover:bg-[#1ebe5d] text-white text-sm font-semibold py-2.5 rounded-xl transition-colors shadow-md shadow-green-200"
+                                    >
+                                        Konfirmasi via WhatsApp
+                                    </a>
+                                )}
+                                {telegramLinkUrl && (
+                                    <a
+                                        href={telegramLinkUrl}
+                                        className="block w-full text-center bg-[#229ED9] hover:bg-[#1e8dcc] text-white text-sm font-semibold py-2.5 rounded-xl transition-colors shadow-md shadow-blue-200"
+                                    >
+                                        Konfirmasi via Telegram
+                                    </a>
+                                )}
+                                <p className="text-[11px] text-blue-600/80 pt-1 text-center">
+                                    Klik salah satu tombol di atas lalu kirim pesan yang sudah terisi untuk aktivasi order.
                                 </p>
                             </div>
                         ) : (
                             <div className="bg-blue-50 border border-blue-100 rounded-2xl p-3.5 mb-5">
                                 <p className="text-xs text-blue-700 text-center leading-relaxed">
-                                    Pantau status order kamu via Telegram. QRIS akan dikirim otomatis setelah tiket berhasil.
+                                    Pantau status order kamu via WhatsApp atau Telegram. QRIS akan dikirim otomatis setelah tiket berhasil.
                                 </p>
                             </div>
                         )}

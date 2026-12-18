@@ -1,16 +1,16 @@
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 
 const container = {
     hidden: {},
     show: {
-        transition: { staggerChildren: 0.14 },
+        transition: { staggerChildren: 0.045 },
     },
 };
 
-const item = {
-    hidden: { opacity: 0, y: 24 },
-    show: { opacity: 1, y: 0, transition: { duration: 0.8, ease: [0.16, 1, 0.3, 1] } },
-};
+const getItemVariants = (reduced) => ({
+    hidden: { opacity: 0, y: reduced ? 0 : 12 },
+    show: { opacity: 1, y: 0, transition: { duration: 0.26, ease: [0.23, 1, 0.32, 1] } },
+});
 
 /**
  * Wrap a list/grid of items so each child fades+slides in one after another
@@ -38,8 +38,10 @@ export default function RevealList({ children, className = '' }) {
 }
 
 RevealList.Item = function RevealItem({ children, className = '' }) {
+    const prefersReducedMotion = useReducedMotion();
+
     return (
-        <motion.div className={className} variants={item}>
+        <motion.div className={className} variants={getItemVariants(prefersReducedMotion)}>
             {children}
         </motion.div>
     );

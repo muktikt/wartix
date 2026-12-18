@@ -11,6 +11,7 @@ class Order extends Model
         'qty', 'title', 'birth_date', 'gender', 'city', 'payment_method', 'full_name', 'phone_number', 'email',
         'identity_number', 'telegram_username', 'social_media_screenshot', 'telegram_user_id',
         'telegram_chat_id', 'telegram_link_token', 'telegram_linked_at',
+        'notification_channel', 'whatsapp_number',
         'service_fee_total', 'ticket_price_total',
         'admin_fee', 'grand_total', 'payment_mode', 'payment_status',
         'order_status', 'notes', 'membership_code', 'device_token',
@@ -251,15 +252,31 @@ class Order extends Model
      */
     public function buildTelegramConfirmationMessage(): string
     {
+        return $this->buildConfirmationMessage('telegram');
+    }
+
+    public function buildWhatsAppConfirmationMessage(): string
+    {
+        return $this->buildConfirmationMessage('whatsapp');
+    }
+
+    private function buildConfirmationMessage(string $channel = 'telegram'): string
+    {
+        $isWa     = $channel === 'whatsapp';
+        $bOpen    = $isWa ? '*' : '<b>';
+        $bClose   = $isWa ? '*' : '</b>';
+        $cOpen    = $isWa ? '`' : '<code>';
+        $cClose   = $isWa ? '`' : '</code>';
+
         $event    = $this->event;
         $platform = $event->platform_type ?? 'custom';
 
         $lines   = [];
-        $lines[] = '✅ <b>Order Diterima — Warindong</b>';
+        $lines[] = "✅ {$bOpen}Order Diterima — Warindong{$bClose}";
         $lines[] = '';
         $lines[] = "Halo {$this->full_name}! Order kamu sudah dikonfirmasi.";
         $lines[] = '';
-        $lines[] = "🎫 Event: <b>{$event->title}</b>";
+        $lines[] = "🎫 Event: {$bOpen}{$event->title}{$bClose}";
         $lines[] = '📍 Phase: ' . ($this->salePhase->name ?? '-');
 
         $categories = $this->categoryChoices
@@ -271,7 +288,7 @@ class Order extends Model
             $lines[] = "🎟️ Kategori Utama: {$categories[0]}";
             $lines[] = '🔁 Kategori Cadangan: ' . $categories->slice(1)->implode(', ');
         } else {
-            $lines[] = "🎟️ Kategori: " . ($categories->first() ?? '-');
+            $lines[] = '🎟️ Kategori: ' . ($categories->first() ?? '-');
         }
 
         $lines[] = "🎫 Qty: {$this->qty}";
@@ -306,13 +323,15 @@ class Order extends Model
         }
 
         $lines[] = '💰 Total Fee: Rp ' . number_format($this->grand_total, 0, ',', '.');
-        $lines[] = "🔖 Order Code: <code>{$this->order_code}</code>";
+        $lines[] = "🔖 Order Code: {$cOpen}{$this->order_code}{$cClose}";
         $lines[] = '';
         $lines[] = 'Kami akan proses order kamu sesuai jadwal sale phase.';
         $lines[] = '';
 
         $adminUsername = \App\Models\Setting::get('telegram_admin_username', 'admin_wartix');
-        $lines[]       = "Ada yang tidak sesuai? Hubungi @{$adminUsername}";
+        $lines[]       = $isWa
+            ? 'Ada yang tidak sesuai? Balas chat ini untuk hubungi admin.'
+            : "Ada yang tidak sesuai? Hubungi @{$adminUsername}";
 
         return implode("\n", $lines);
     }

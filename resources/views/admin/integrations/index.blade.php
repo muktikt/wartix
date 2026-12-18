@@ -111,6 +111,111 @@
             </div>
         </div>
 
+        {{-- WhatsApp (Fonnte + n8n) --}}
+        <div class="bg-white border border-gray-100 rounded-xl p-5 stagger-item">
+            <h3 class="text-sm font-semibold text-gray-900 mb-4">WhatsApp Customer (Fonnte + n8n)</h3>
+            <p class="text-xs text-gray-400 mb-3">Opsi konfirmasi order & kirim notif sukses + QRIS via WhatsApp (customer chat duluan).</p>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1.5">
+                        Nomor WA Bot / Bisnis
+                        <span class="text-gray-400 font-normal">(format 628xxx)</span>
+                    </label>
+                    <input type="text" name="whatsapp_bot_number" value="{{ $settings['whatsapp_bot_number'] ?? '' }}"
+                        placeholder="6281234567890"
+                        class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1.5">n8n WhatsApp Webhook URL</label>
+                    <input type="url" name="n8n_whatsapp_webhook_url" value="{{ $settings['n8n_whatsapp_webhook_url'] ?? '' }}"
+                        placeholder="https://your-n8n.sumopod.app/webhook/wa-notify"
+                        class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1.5">n8n WhatsApp Webhook Secret</label>
+                    <input type="password" name="n8n_whatsapp_webhook_secret" value="{{ $settings['n8n_whatsapp_webhook_secret'] ?? '' }}"
+                        placeholder="secret key (opsional)"
+                        class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1.5">
+                        Endpoint Verify Token WA
+                        <span class="text-gray-400 font-normal">(dipanggil n8n saat WA masuk)</span>
+                    </label>
+                    <div class="flex gap-2">
+                        <input type="text"
+                            value="{{ url('/webhooks/whatsapp/verify-token') }}"
+                            readonly
+                            class="flex-1 text-sm border border-gray-200 rounded-xl px-3 py-2.5 bg-gray-50 text-gray-500 cursor-not-allowed">
+                        <button type="button"
+                            onclick="navigator.clipboard.writeText('{{ url('/webhooks/whatsapp/verify-token') }}')"
+                            class="text-xs border border-gray-200 px-3 py-2.5 rounded-xl hover:bg-gray-50 text-gray-600">
+                            Copy
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- Belibayar --}}
+        <div class="bg-white border border-gray-100 rounded-xl p-5 stagger-item">
+            <h3 class="text-sm font-semibold text-gray-900 mb-4">Belibayar Payment (Aktif)</h3>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1.5">Environment Mode</label>
+                    <select name="belibayar_mode"
+                        class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="live" {{ ($settings['belibayar_mode'] ?? 'live') === 'live' ? 'selected' : '' }}>Live (Production)</option>
+                        <option value="sandbox" {{ ($settings['belibayar_mode'] ?? '') === 'sandbox' ? 'selected' : '' }}>Sandbox (Testing)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1.5">API Key</label>
+                    <input type="password" name="belibayar_api_key" value="{{ $settings['belibayar_api_key'] ?? '' }}"
+                        placeholder="byr_live_... atau byr_test_..."
+                        class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1.5">Secret Key</label>
+                    <input type="password" name="belibayar_secret_key" value="{{ $settings['belibayar_secret_key'] ?? '' }}"
+                        placeholder="Secret key Direct API"
+                        class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1.5">Webhook Secret</label>
+                    <input type="password" name="belibayar_webhook_secret" value="{{ $settings['belibayar_webhook_secret'] ?? '' }}"
+                        placeholder="Webhook secret untuk verifikasi X-Belibayar-Signature"
+                        class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1.5">
+                        Callback URL
+                        <span class="text-gray-400 font-normal">(daftarkan ke Belibayar dashboard)</span>
+                    </label>
+                    <div class="flex gap-2">
+                        <input type="text"
+                            value="{{ url('/webhooks/belibayar/callback') }}"
+                            readonly
+                            class="flex-1 text-sm border border-gray-200 rounded-xl px-3 py-2.5 bg-gray-50 text-gray-500 cursor-not-allowed">
+                        <button type="button"
+                            onclick="navigator.clipboard.writeText('{{ url('/webhooks/belibayar/callback') }}')"
+                            class="text-xs border border-gray-200 px-3 py-2.5 rounded-xl hover:bg-gray-50 text-gray-600">
+                            Copy
+                        </button>
+                    </div>
+                    <p class="text-xs text-gray-400 mt-1">
+                        Daftarkan URL ini di dashboard Belibayar → API & Webhook → Callback URL
+                    </p>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1.5">Whitelist IP (pisah koma, kosongkan = skip cek)</label>
+                    <input type="text" name="belibayar_whitelist_ip" value="{{ $settings['belibayar_whitelist_ip'] ?? '' }}"
+                        placeholder="1.2.3.4, 5.6.7.8"
+                        class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+            </div>
+        </div>
+
         {{-- DompetX --}}
         <div class="bg-white border border-gray-100 rounded-xl p-5 stagger-item">
             <h3 class="text-sm font-semibold text-gray-900 mb-4">DompetX Payment</h3>

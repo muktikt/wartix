@@ -3,7 +3,7 @@ namespace App\Jobs;
 
 use App\Models\Order;
 use App\Models\PaymentLog;
-use App\Services\DompetxService;
+use App\Services\BelibayarService;
 use App\Services\TelegramService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -21,7 +21,7 @@ class CreateDompetxPayment implements ShouldQueue
 
     public function __construct(public int $orderId) {}
 
-    public function handle(DompetxService $dompetx, TelegramService $telegram): void
+    public function handle(BelibayarService $belibayar, TelegramService $telegram): void
     {
         $order = Order::with(['event', 'salePhase', 'ticketCategory'])->find($this->orderId);
 
@@ -47,24 +47,53 @@ class CreateDompetxPayment implements ShouldQueue
             return;
         }
 
-        $chatId = $order->telegram_chat_id
+        $isWhatsApp = $order->notification_channel === 'whatsapp' && !empty($order->whatsapp_number);
+        $chatId     = $order->telegram_chat_id
             ?? $order->telegramConnection?->telegram_chat_id;
 
-        if (!$chatId) {
-            Log::warning("CreateDompetxPayment: no chat_id for order {$order->order_code}, skip payment creation");
+        if (!$isWhatsApp && !$chatId) {
+            Log::warning("CreateDompetxPayment: no notification target for order {$order->order_code}, skip payment creation");
             return;
         }
 
-        $paymentData = $dompetx->createPayment($order);
+        $paymentData = $belibayar->createPayment($order);
 
         if (!$paymentData) {
             Log::error("CreateDompetxPayment: failed for order {$order->order_code}");
 
-            $telegram->sendMessage($chatId,
-                "⚠️ <b>Info Pembayaran — Warindong</b>\n\n" .
-                "Tiket untuk order <code>{$order->order_code}</code> berhasil!\n\n" .
-                "Silakan hubungi admin untuk informasi pembayaran."
-            );
+            if ($isWhatsApp) {
+                dispatch(new SendWhatsAppNotification([
+                    'type'       => 'payment_fallback',
+                    'order_id'   => $order->id,
+                    'order_code' => $order->order_code,
+                    'phone'      => $order->whatsapp_number,
+                ]));
+            } else {
+                $telegram->sendMessage($chatId,
+                    "⚠️ <b>Info Pembayaran — Warindong</b>\n\n" .
+                    "Tiket untuk order <code>{$order->order_code}</code> berhasil!\n\n" .
+                    "Silakan hubungi admin untuk informasi pembayaran."
+                );
+            }
+            return;
+        }
+
+        $qrisUrl = $paymentData['qr_url']
+            ?? $paymentData['qris_url']
+            ?? $paymentData['payment_url']
+            ?? $paymentData['data']['qr_url']
+            ?? $paymentData['data']['qris_url']
+            ?? null;
+
+        if ($isWhatsApp) {
+            dispatch(new SendWhatsAppNotification([
+                'type'     => 'payment_qris',
+                'order_id' => $order->id,
+                'phone'    => $order->whatsapp_number,
+                'qris_url' => $qrisUrl,
+            ]));
+
+            Log::info("CreateDompetxPayment (WhatsApp): success for order {$order->order_code}");
             return;
         }
 
@@ -73,11 +102,6 @@ class CreateDompetxPayment implements ShouldQueue
             'order_id' => $order->id,
             'chat_id'  => $chatId,
         ]));
-
-        $qrisUrl = $paymentData['qris_url']
-            ?? $paymentData['payment_url']
-            ?? $paymentData['data']['qris_url']
-            ?? null;
 
         if ($qrisUrl) {
             sleep(2);

@@ -15,7 +15,7 @@ export default function EventCard({ event }) {
     const minFee = categories.length ? Math.min(...categories.map((c) => c.fee_per_ticket)) : null;
 
     return (
-        <div className="relative group rounded-[32px] overflow-hidden bg-gray-900 border-4 border-white dark:border-gray-800 shadow-xl hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-end min-h-[380px]">
+        <div className="relative group rounded-[32px] overflow-hidden bg-gray-900 border-4 border-white dark:border-gray-800 shadow-xl hover:shadow-2xl hover:-translate-y-1.5 transition-[transform,box-shadow] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] flex flex-col justify-end min-h-[380px]">
             {/* Banner Image & Gradient Overlay */}
             <div className="absolute inset-0 z-0">
                 {event.banner_image ? (
@@ -24,7 +24,7 @@ export default function EventCard({ event }) {
                         alt={event.title}
                         loading="lazy"
                         decoding="async"
-                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                        className="w-full h-full object-cover transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:scale-105"
                     />
                 ) : (
                     <div className="w-full h-full bg-gradient-to-br from-indigo-950 via-purple-950 to-slate-900 flex items-center justify-center p-6 text-center">
@@ -95,7 +95,7 @@ export default function EventCard({ event }) {
 
                 <Link
                     href={route('events.show', event.slug)}
-                    className="mt-2 w-full bg-white hover:bg-gray-100 active:scale-[0.98] text-gray-900 font-bold py-3 rounded-full text-center text-sm transition-all duration-200 shadow-lg hover:shadow-xl flex items-center justify-center gap-2"
+                    className="mt-2 w-full bg-white hover:bg-gray-100 active:scale-[0.97] text-gray-900 font-bold py-3 rounded-full text-center text-sm transition-[transform,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] shadow-lg hover:shadow-xl flex items-center justify-center gap-2"
                 >
                     Detail Event
                 </Link>

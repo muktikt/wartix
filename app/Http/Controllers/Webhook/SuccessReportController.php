@@ -94,7 +94,9 @@ class SuccessReportController extends Controller
         broadcast(new SuccessLogCreated($log, $order))->toOthers();
 
         $chatId = $order->telegram_chat_id;
-        if ($chatId) {
+        // Untuk WhatsApp, notif sukses digabung dengan pesan QRIS di CreateDompetxPayment
+        // agar hanya 1 pesan keluar per order (mengurangi risiko ban WA).
+        if ($order->notification_channel !== 'whatsapp' && $chatId) {
             dispatch(new SendTelegramNotification([
                 'type'     => 'success_notif',
                 'order_id' => $order->id,

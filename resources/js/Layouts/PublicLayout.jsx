@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 
 const TELEGRAM_LINK = 'https://t.me/wartixdotcom';
 const WHATSAPP_LINK = 'https://chat.whatsapp.com/CBgJ9tYH2F08OlteajZcBJ?s=cl&p=i&ilr=4';
@@ -43,6 +43,7 @@ const NAV_LINKS = [
 
 export default function PublicLayout({ children, title, description, hideNav = false, hideFooter = false, hideFloating = false }) {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const prefersReducedMotion = useReducedMotion();
 
     return (
         <>
@@ -101,7 +102,7 @@ export default function PublicLayout({ children, title, description, hideNav = f
                         <button
                             type="button"
                             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                            className="md:hidden p-2 rounded-xl text-gray-600 hover:text-indigo-600 hover:bg-gray-50 transition-all duration-200 btn-press"
+                            className="md:hidden p-2 rounded-xl text-gray-600 hover:text-indigo-600 hover:bg-gray-50 transition-colors duration-150 btn-press"
                             aria-label="Toggle menu"
                             aria-expanded={mobileMenuOpen}
                         >
@@ -117,7 +118,7 @@ export default function PublicLayout({ children, title, description, hideNav = f
                             initial={{ height: 0, opacity: 0 }}
                             animate={{ height: 'auto', opacity: 1 }}
                             exit={{ height: 0, opacity: 0 }}
-                            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                            transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
                             className="md:hidden overflow-hidden"
                         >
                             <div className="py-4 space-y-1 border-t border-gray-100 mt-2.5">
@@ -163,9 +164,9 @@ export default function PublicLayout({ children, title, description, hideNav = f
             {/* PAGE CONTENT */}
             <motion.main
                 key={typeof window !== 'undefined' ? window.location.pathname : 'page'}
-                initial={{ opacity: 0, y: 24 }}
+                initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
+                transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
             >
                 {children}
             </motion.main>

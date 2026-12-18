@@ -13,13 +13,17 @@ class N8nService
     private string $secret;
     private string $adminWebhookUrl;
     private string $adminSecret;
+    private string $whatsappWebhookUrl;
+    private string $whatsappSecret;
 
     public function __construct()
     {
-        $this->webhookUrl      = Setting::get('n8n_webhook_url', '');
-        $this->secret          = Setting::get('n8n_webhook_secret', '');
-        $this->adminWebhookUrl = Setting::get('n8n_admin_webhook_url', '');
-        $this->adminSecret     = Setting::get('n8n_admin_webhook_secret', '');
+        $this->webhookUrl         = Setting::get('n8n_webhook_url', '');
+        $this->secret             = Setting::get('n8n_webhook_secret', '');
+        $this->adminWebhookUrl    = Setting::get('n8n_admin_webhook_url', '');
+        $this->adminSecret        = Setting::get('n8n_admin_webhook_secret', '');
+        $this->whatsappWebhookUrl = (string) (Setting::get('n8n_whatsapp_webhook_url') ?: env('N8N_WHATSAPP_WEBHOOK_URL', ''));
+        $this->whatsappSecret     = (string) (Setting::get('n8n_whatsapp_webhook_secret') ?: env('N8N_WHATSAPP_WEBHOOK_SECRET', ''));
     }
 
     public function trigger(string $eventType, array $payload): bool
@@ -68,6 +72,32 @@ class N8nService
             return $response->successful();
         } catch (\Exception $e) {
             Log::error("n8n admin trigger [{$eventType}] failed: " . $e->getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Kirim notifikasi WhatsApp customer ke webhook n8n (diteruskan ke Fonnte).
+     */
+    public function triggerWhatsApp(string $eventType, array $payload): bool
+    {
+        if (!$this->whatsappWebhookUrl) {
+            Log::warning('n8n WhatsApp webhook URL not configured');
+            return false;
+        }
+
+        try {
+            $response = Http::withHeaders([
+                'X-Wartix-Secret' => $this->whatsappSecret,
+                'Content-Type'    => 'application/json',
+            ])->post($this->whatsappWebhookUrl, array_merge(
+                ['event_type' => $eventType],
+                $payload
+            ));
+
+            return $response->successful();
+        } catch (\Exception $e) {
+            Log::error("n8n WhatsApp trigger [{$eventType}] failed: " . $e->getMessage());
             return false;
         }
     }
