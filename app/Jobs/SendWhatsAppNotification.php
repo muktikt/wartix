@@ -30,7 +30,8 @@ class SendWhatsAppNotification implements ShouldQueue
         }
 
         $payload = match ($type) {
-            'payment_qris'     => $this->buildPaymentQrisPayload(),
+            'payment_qris'     => $this->buildPaymentQrisPayload(false),
+            'payment_qris_renewal' => $this->buildPaymentQrisPayload(true),
             'payment_fallback' => $this->buildPaymentFallbackPayload(),
             'payment_paid'     => $this->buildPaymentPaidPayload(),
             'payment_expired'  => $this->buildPaymentExpiredPayload(),
@@ -52,14 +53,16 @@ class SendWhatsAppNotification implements ShouldQueue
         }
     }
 
-    private function buildPaymentQrisPayload(): ?array
+    private function buildPaymentQrisPayload(bool $isRenewal = false): ?array
     {
         $order = Order::with(['event', 'salePhase', 'ticketCategory'])->find($this->data['order_id'] ?? 0);
         if (!$order) {
             return null;
         }
 
-        $text  = "✅ *Tiket Berhasil! — Warindong*\n\n";
+        $text = $isRenewal
+            ? "💳 *Pengingat Pembayaran Fee — Warindong*\n\nQRIS sebelumnya sudah tidak berlaku, ini QRIS terbaru untuk order kamu.\n\n"
+            : "✅ *Tiket Berhasil! — Warindong*\n\n";
         $text .= "Event: *{$order->event->title}*\n";
         $text .= "Phase: " . ($order->salePhase->name ?? '-') . "\n";
         $text .= "Kategori: " . ($order->ticketCategory->name ?? '-') . "\n";
@@ -75,7 +78,9 @@ class SendWhatsAppNotification implements ShouldQueue
         $text .= 'Grand Total: *Rp ' . number_format($order->grand_total, 0, ',', '.') . "*\n";
         $text .= "━━━━━━━━━━━━━━━\n";
         $text .= "Order Code: `{$order->order_code}`\n\n";
-        $text .= 'Silakan scan QRIS di atas untuk membayar fee jasa Warindong.';
+        $text .= $isRenewal
+            ? 'Silakan scan QRIS terbaru di atas untuk membayar fee jasa Warindong. Gunakan QRIS terbaru ini saja.'
+            : 'Silakan scan QRIS di atas untuk membayar fee jasa Warindong.';
 
         return [
             'order_id'   => $order->id,

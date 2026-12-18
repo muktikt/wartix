@@ -89,6 +89,22 @@ class WhatsAppAndBelibayarHardeningTest extends TestCase
         $this->assertFalse(BelibayarService::shouldProcessCallbackTransition('pending', 'unknown'));
     }
 
+    public function test_belibayar_qris_requests_ninety_day_maximum_expiry(): void
+    {
+        $now = 1_800_000_000;
+
+        $this->assertSame(90, BelibayarService::QRIS_EXPIRY_DAYS);
+        $this->assertSame($now + (90 * 24 * 60 * 60), BelibayarService::qrisExpiryTimestamp($now));
+    }
+
+    public function test_expired_belibayar_qris_is_renewed_without_spam_loop(): void
+    {
+        $this->assertTrue(BelibayarService::shouldAutoRenewExpiredPayment(1));
+        $this->assertTrue(BelibayarService::shouldAutoRenewExpiredPayment(2));
+        $this->assertFalse(BelibayarService::shouldAutoRenewExpiredPayment(3));
+        $this->assertFalse(BelibayarService::shouldAutoRenewExpiredPayment(10));
+    }
+
     public function test_belibayar_reference_is_deterministic_per_order_attempt_and_amount(): void
     {
         $first = BelibayarService::deterministicReference('ORDER12345', 1, 200000);

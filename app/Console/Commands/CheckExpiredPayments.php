@@ -2,10 +2,12 @@
 
 namespace App\Console\Commands;
 
+use App\Jobs\CreateDompetxPayment;
 use App\Jobs\SendTelegramNotification;
 use App\Jobs\SendWhatsAppNotification;
 use App\Models\Order;
 use App\Models\PaymentLog;
+use App\Services\BelibayarService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -49,6 +51,7 @@ class CheckExpiredPayments extends Command
                         'order' => null,
                         'reference' => $paymentLog->payment_reference,
                         'notify' => false,
+                        'renew' => false,
                     ];
                 }
 
@@ -59,6 +62,25 @@ class CheckExpiredPayments extends Command
                         'order' => $order,
                         'reference' => $paymentLog->payment_reference,
                         'notify' => false,
+                        'renew' => false,
+                    ];
+                }
+
+                if ($paymentLog->provider === 'belibayar') {
+                    // Only this QRIS charge expired. The fee invoice remains
+                    // pending until paid, and a replacement QRIS is queued.
+                    $order->update(['payment_status' => 'pending']);
+
+                    $recentPaymentCount = PaymentLog::where('order_id', $order->id)
+                        ->where('provider', 'belibayar')
+                        ->where('created_at', '>=', now()->subDay())
+                        ->count();
+
+                    return [
+                        'order' => $order,
+                        'reference' => $paymentLog->payment_reference,
+                        'notify' => false,
+                        'renew' => BelibayarService::shouldAutoRenewExpiredPayment($recentPaymentCount),
                     ];
                 }
 
@@ -72,6 +94,7 @@ class CheckExpiredPayments extends Command
                     'order' => $order,
                     'reference' => $paymentLog->payment_reference,
                     'notify' => $shouldNotify,
+                    'renew' => false,
                 ];
             });
 
@@ -81,7 +104,10 @@ class CheckExpiredPayments extends Command
 
             $expiredCount++;
 
-            if ($result['notify'] && $result['order']) {
+            if (($result['renew'] ?? false) && $result['order']) {
+                dispatch(new CreateDompetxPayment($result['order']->id, true))
+                    ->delay(now()->addMinutes(5));
+            } elseif ($result['notify'] && $result['order']) {
                 $this->notifyExpired($result['order']);
             }
 

@@ -157,6 +157,7 @@
         {{-- Belibayar --}}
         <div class="bg-white border border-gray-100 rounded-xl p-5 stagger-item">
             <h3 class="text-sm font-semibold text-gray-900 mb-4">Belibayar Payment (Aktif)</h3>
+            <p class="text-xs text-gray-400 -mt-2 mb-4">QRIS fee dibuat dengan masa berlaku maksimum 90 hari. Order tetap pending sampai customer membayar; jika QRIS kedaluwarsa, sistem membuat dan mengirim QRIS baru otomatis.</p>
             <div class="space-y-3">
                 <div>
                     <label class="block text-xs font-medium text-gray-700 mb-1.5">Environment Mode</label>

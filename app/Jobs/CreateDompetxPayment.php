@@ -19,7 +19,7 @@ class CreateDompetxPayment implements ShouldQueue
     public int $tries = 3;
     public int $backoff = 30;
 
-    public function __construct(public int $orderId) {}
+    public function __construct(public int $orderId, public bool $isRenewal = false) {}
 
     public function handle(BelibayarService $belibayar, TelegramService $telegram): void
     {
@@ -102,10 +102,11 @@ class CreateDompetxPayment implements ShouldQueue
 
         if ($isWhatsApp) {
             dispatch(new SendWhatsAppNotification([
-                'type'     => 'payment_qris',
-                'order_id' => $order->id,
-                'phone'    => $order->whatsapp_number,
-                'qris_url' => $qrisUrl,
+                'type'       => $this->isRenewal ? 'payment_qris_renewal' : 'payment_qris',
+                'order_id'   => $order->id,
+                'order_code' => $order->order_code,
+                'phone'      => $order->whatsapp_number,
+                'qris_url'   => $qrisUrl,
             ]));
 
             Log::info("CreatePaymentQris (WhatsApp): success for order {$order->order_code}");

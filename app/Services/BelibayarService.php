@@ -13,6 +13,15 @@ use Illuminate\Support\Facades\Schema;
 
 class BelibayarService
 {
+    /**
+     * Dynamic QRIS cannot be created without an expiry. Belibayar allows a
+     * requested expiry of up to 90 days, so Wartix always asks for the
+     * maximum and renews the QRIS if it eventually expires unpaid.
+     */
+    public const QRIS_EXPIRY_DAYS = 90;
+
+    private const AUTO_RENEW_MAX_PAYMENTS_PER_DAY = 3;
+
     private string $apiKey;
     private string $secretKey;
     private string $webhookSecret;
@@ -41,6 +50,19 @@ class BelibayarService
     private function signBody(string $rawBody): string
     {
         return hash_hmac('sha256', $rawBody, $this->secretKey);
+    }
+
+    public static function qrisExpiryTimestamp(?int $now = null): int
+    {
+        return ($now ?? time()) + (self::QRIS_EXPIRY_DAYS * 24 * 60 * 60);
+    }
+
+    public static function shouldAutoRenewExpiredPayment(int $recentPaymentCount): bool
+    {
+        // Renew old short-lived QRIS charges too, but stop if Belibayar keeps
+        // expiring replacements immediately; that needs admin attention
+        // instead of repeatedly messaging the customer.
+        return $recentPaymentCount < self::AUTO_RENEW_MAX_PAYMENTS_PER_DAY;
     }
 
     public static function deterministicReference(string $orderCode, int $attempt, int $amount): string
@@ -87,9 +109,10 @@ class BelibayarService
             return null;
         }
 
-        $expiredMinutes = (int) (Setting::get('payment_expired_minutes')
-            ?: env('PAYMENT_EXPIRED_MINUTES', env('DOMPETX_EXPIRED_MINUTES', 10)));
-        $expiredMinutes = max(1, $expiredMinutes);
+        // The fee invoice stays payable until the customer pays. Dynamic
+        // QRIS still needs an expiry at Belibayar, so request its documented
+        // 90-day maximum instead of the old short payment_expired_minutes.
+        $expiredMinutes = self::QRIS_EXPIRY_DAYS * 24 * 60;
 
         /*
          * Reserve the payment row before calling Belibayar. The order row
@@ -182,7 +205,7 @@ class BelibayarService
         /** @var PaymentLog $paymentLog */
         $paymentLog = $reservation['payment_log'];
         $reference = $paymentLog->payment_reference;
-        $expiredTime = now()->addMinutes($expiredMinutes)->timestamp;
+        $expiredTime = self::qrisExpiryTimestamp();
 
         $payload = [
             'reference' => $reference,
@@ -429,15 +452,25 @@ class BelibayarService
             $paymentLog->forceFill($updates)->save();
 
             if ($previousOrderPaymentStatus !== 'paid') {
-                $order->update(['payment_status' => $newStatus]);
+                // Expired/cancelled only ends this QRIS charge, not the fee
+                // invoice. The order remains pending until it is paid.
+                $order->update([
+                    'payment_status' => $status === 'paid' ? 'paid' : 'pending',
+                ]);
             }
 
             $action = null;
             if ($status === 'paid' && $previousOrderPaymentStatus !== 'paid') {
                 $action = 'paid';
-            } elseif ($status === 'expired'
-                && in_array($previousOrderPaymentStatus, ['unpaid', 'pending'], true)) {
-                $action = 'expired';
+            } elseif ($status === 'expired' && $previousOrderPaymentStatus !== 'paid') {
+                $recentPaymentCount = PaymentLog::where('order_id', $order->id)
+                    ->where('provider', 'belibayar')
+                    ->where('created_at', '>=', now()->subDay())
+                    ->count();
+
+                if (self::shouldAutoRenewExpiredPayment($recentPaymentCount)) {
+                    $action = 'renew';
+                }
             }
 
             return [
@@ -458,8 +491,8 @@ class BelibayarService
 
                 if ($action === 'paid') {
                     $this->handlePaid($order);
-                } elseif ($action === 'expired') {
-                    $this->handleExpired($order);
+                } elseif ($action === 'renew') {
+                    $this->handleExpiredRenewal($order);
                 }
             });
         }
@@ -588,28 +621,14 @@ class BelibayarService
         \App\Models\AdminNotification::notifyPaymentPaid($order);
     }
 
-    private function handleExpired(Order $order): void
+    private function handleExpiredRenewal(Order $order): void
     {
-        if ($order->notification_channel === 'whatsapp' && $order->whatsapp_number) {
-            dispatch(new \App\Jobs\SendWhatsAppNotification([
-                'type' => 'payment_expired',
-                'order_id' => $order->id,
-                'order_code' => $order->order_code,
-                'phone' => $order->whatsapp_number,
-            ]));
-            return;
-        }
+        // Give a late paid callback a short window to arrive before issuing
+        // a replacement QRIS for the same fee invoice.
+        dispatch(new \App\Jobs\CreateDompetxPayment($order->id, true))
+            ->delay(now()->addMinutes(5));
 
-        $chatId = $this->getChatId($order);
-
-        if ($chatId) {
-            dispatch(new \App\Jobs\SendTelegramNotification([
-                'type' => 'payment_expired',
-                'order_id' => $order->id,
-                'order_code' => $order->order_code,
-                'chat_id' => $chatId,
-            ]));
-        }
+        Log::info("Belibayar QRIS expired; renewal queued for order {$order->order_code}");
     }
 
     private function getChatId(Order $order): ?string
