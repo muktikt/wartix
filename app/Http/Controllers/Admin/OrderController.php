@@ -7,6 +7,7 @@ use App\Models\Scopes\HideUnlinkedOrdersScope;
 use App\Services\MaskService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
 
 class OrderController extends Controller
 {
@@ -72,6 +73,25 @@ class OrderController extends Controller
         ]);
 
         return view('admin.orders.show', compact('order'));
+    }
+
+    public function screenshot(int $order)
+    {
+        $order = $this->findOrderOrFail($order);
+
+        if (!$order->social_media_screenshot) {
+            abort(404);
+        }
+
+        // New uploads live on the private local disk. The public/default
+        // fallback only supports legacy files until they are moved.
+        foreach (['local', config('filesystems.default')] as $disk) {
+            if ($disk && Storage::disk($disk)->exists($order->social_media_screenshot)) {
+                return Storage::disk($disk)->response($order->social_media_screenshot);
+            }
+        }
+
+        abort(404);
     }
 
     public function updateStatus(Request $request, int $order)

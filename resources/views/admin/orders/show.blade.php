@@ -198,8 +198,8 @@
                 @if($order->social_media_screenshot)
                 <div>
                     <p class="text-xs text-gray-400 mb-0.5">Screenshot Akun Instagram</p>
-                    <a href="{{ asset('storage/'.$order->social_media_screenshot) }}" target="_blank" class="inline-block mt-1">
-                        <img src="{{ asset('storage/'.$order->social_media_screenshot) }}" alt="Screenshot Instagram"
+                    <a href="{{ route('admin.orders.screenshot', $order->id) }}" target="_blank" class="inline-block mt-1">
+                        <img src="{{ route('admin.orders.screenshot', $order->id) }}" alt="Screenshot Instagram"
                             class="w-20 h-20 object-cover rounded-lg border border-gray-200 hover:opacity-80 transition-opacity">
                     </a>
                 </div>
@@ -407,21 +407,23 @@ function toggleNik() {
 </script>
 
 <script>
-window.Echo.channel('orders-admin')
-    .listen('.payment.status.updated', (data) => {
-        if (data.order_id !== {{ $order->id }}) return;
+document.addEventListener('DOMContentLoaded', () => {
+    window.Echo?.private('orders-admin')
+        .listen('.payment.status.updated', (data) => {
+            if (data.order_id !== {{ $order->id }}) return;
 
-        const badge = document.getElementById('payment-badge-detail');
-        const colorMap = {
-            paid:    'bg-green-50 text-green-700',
-            pending: 'bg-yellow-50 text-yellow-700',
-            unpaid:  'bg-gray-100 text-gray-500',
-            expired: 'bg-red-50 text-red-700',
-            failed:  'bg-red-50 text-red-700',
-        };
+            const badge = document.getElementById('payment-badge-detail');
+            const colorMap = {
+                paid:    'bg-green-50 text-green-700',
+                pending: 'bg-yellow-50 text-yellow-700',
+                unpaid:  'bg-gray-100 text-gray-500',
+                expired: 'bg-red-50 text-red-700',
+                failed:  'bg-red-50 text-red-700',
+            };
 
-        badge.className = 'text-xs px-2.5 py-1 rounded-lg font-medium ' + (colorMap[data.payment_status] || 'bg-gray-100 text-gray-500');
-        badge.textContent = 'Payment: ' + data.payment_status.charAt(0).toUpperCase() + data.payment_status.slice(1);
-    });
+            badge.className = 'text-xs px-2.5 py-1 rounded-lg font-medium ' + (colorMap[data.payment_status] || 'bg-gray-100 text-gray-500');
+            badge.textContent = 'Payment: ' + data.payment_status.charAt(0).toUpperCase() + data.payment_status.slice(1);
+        });
+});
 </script>
 @endsection

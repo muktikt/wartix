@@ -5,6 +5,7 @@ use App\Models\Setting;
 use App\Models\Order;
 use App\Models\PaymentLog;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
@@ -73,20 +74,23 @@ class DompetxService
 
             Log::info('DompetX create payment response', [
                 'status' => $response->status(),
-                'body'   => $response->body(),
+                'order_code' => $order->order_code,
             ]);
 
             if ($response->successful()) {
                 $data = $response->json();
 
+                $expiryMinutes = (int) Setting::get('payment_expired_minutes', 10);
+                $expiryMinutes = max(5, min(60, $expiryMinutes ?: 10));
+
                 PaymentLog::create([
                     'order_id'          => $order->id,
                     'provider'          => 'dompetx',
                     'payment_reference' => $reference,
-                    'qris_url'          => $data['qris_url'] ?? null,
+                    'qris_url'          => $data['qris_url'] ?? $data['data']['qris_url'] ?? null,
                     'amount'            => $order->grand_total,
                     'status'            => 'pending',
-                    'expired_at'        => null,
+                    'expired_at'        => now()->addMinutes($expiryMinutes),
                 ]);
 
                 $order->update(['payment_status' => 'pending']);
@@ -95,7 +99,7 @@ class DompetxService
                 return $data;
             }
 
-            Log::error('DompetX create payment failed: ' . $response->body());
+            Log::error('DompetX create payment failed', ['status' => $response->status(), 'order_code' => $order->order_code]);
             return null;
 
         } catch (\Exception $e) {
@@ -129,50 +133,76 @@ class DompetxService
         $status    = $data['data']['status'] ?? null;
 
         if (!$reference || !$status) {
-            Log::warning('DompetX callback: missing data', $data);
+            Log::warning('DompetX callback: missing reference or status');
             return false;
         }
 
-        $paymentLog = PaymentLog::where('payment_reference', $reference)->first();
+        $transition = DB::transaction(function () use ($data, $reference, $status) {
+            $paymentLog = PaymentLog::where('payment_reference', $reference)
+                ->lockForUpdate()
+                ->first();
 
-        if (!$paymentLog) {
-            Log::warning("DompetX callback: payment log not found for {$reference}");
+            if (!$paymentLog) {
+                Log::warning("DompetX callback: payment log not found for {$reference}");
+                return null;
+            }
+
+            $callbackAmount = $data['data']['amount'] ?? $data['amount'] ?? null;
+            if ($callbackAmount !== null && (int) $callbackAmount !== (int) $paymentLog->amount) {
+                Log::warning("DompetX callback: amount mismatch for {$reference}");
+                return null;
+            }
+
+            if ($paymentLog->status === 'paid') {
+                Log::info("DompetX callback: already processed {$reference}");
+                return [$paymentLog->order, $status, false];
+            }
+
+            $newStatus = match($status) {
+                'paid'    => 'paid',
+                'expired' => 'expired',
+                'failed'  => 'failed',
+                default   => 'pending',
+            };
+
+            $paymentLog->update([
+                'status'           => $newStatus,
+                'paid_at'          => $status === 'paid' ? now() : null,
+                'callback_payload' => $data,
+            ]);
+
+            $order = $paymentLog->order;
+            if (!$order) {
+                return null;
+            }
+
+            if ($status === 'paid') {
+                $order->update(['payment_status' => 'paid']);
+            } elseif ($status === 'expired') {
+                $order->update(['payment_status' => 'expired']);
+            } elseif ($status === 'failed') {
+                $order->update(['payment_status' => 'failed']);
+            }
+
+            return [$order, $status, true];
+        });
+
+        if (!$transition) {
             return false;
         }
 
-        if ($paymentLog->status === 'paid') {
-            Log::info("DompetX callback: already processed {$reference}");
-            return true;
-        }
+        [$order, $status, $changed] = $transition;
 
-        $newStatus = match($status) {
-            'paid'    => 'paid',
-            'expired' => 'expired',
-            'failed'  => 'failed',
-            default   => 'pending',
-        };
-
-        $paymentLog->update([
-            'status'           => $newStatus,
-            'paid_at'          => $status === 'paid' ? now() : null,
-            'callback_payload' => $data,
-        ]);
-
-        $order = $paymentLog->order;
-        if (!$order) return false;
-
-        if ($status === 'paid') {
-            $order->update(['payment_status' => 'paid']);
+        if ($changed && $status === 'paid') {
             $this->handlePaid($order);
-        } elseif ($status === 'expired') {
-            $order->update(['payment_status' => 'expired']);
+        } elseif ($changed && $status === 'expired') {
             $this->handleExpired($order);
         }
 
         // Broadcast realtime ke admin Orders page
         broadcast(new \App\Events\PaymentStatusUpdated($order))->toOthers();
 
-        Log::info("DompetX callback processed: {$reference} → {$newStatus}");
+        Log::info("DompetX callback processed: {$reference} → {$status}");
         return true;
     }
 

@@ -38,7 +38,11 @@ class CreateDompetxPayment implements ShouldQueue
         // Cegah pembuatan payment dobel kalau job ini di-retry / dipanggil ulang.
         $existingPending = PaymentLog::where('order_id', $order->id)
             ->where('status', 'pending')
-            ->where('expired_at', '>', now())
+            ->where(function ($query) {
+                // Legacy rows may have a null expiry; treat them as active
+                // rather than creating a second charge.
+                $query->whereNull('expired_at')->orWhere('expired_at', '>', now());
+            })
             ->latest()
             ->first();
 

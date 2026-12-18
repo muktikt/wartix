@@ -18,14 +18,13 @@
             <div class="space-y-3">
                 <div>
                     <label class="block text-xs font-medium text-gray-700 mb-1.5">Group Link</label>
-                    <input type="url" name="_group_link" value="{{ $settings['telegram_group_link'] ?? '' }}"
+                    <input type="url" name="telegram_group_link" value="{{ $settings['telegram_group_link'] ?? '' }}"
                         placeholder="https://t.me/..."
                         class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-gray-700 mb-1.5">Bot Token</label>
-                    <input type="password" name="telegram_bot_token" value="{{ $settings['telegram_bot_token'] ?? '' }}"
-                        placeholder="1234567890:ABCdef..."
+                    <input type="password" name="telegram_bot_token" value="" autocomplete="new-password" placeholder="Kosongkan jika tidak ingin mengubah"
                         class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 </div>
                 <div>
@@ -77,8 +76,7 @@
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-gray-700 mb-1.5">Webhook Secret</label>
-                    <input type="password" name="n8n_webhook_secret" value="{{ $settings['n8n_webhook_secret'] ?? '' }}"
-                        placeholder="secret key"
+                    <input type="password" name="n8n_webhook_secret" value="" autocomplete="new-password" placeholder="Kosongkan jika tidak ingin mengubah"
                         class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 {{-- di card n8n, setelah Webhook Secret --}}
                     <div>
@@ -104,8 +102,7 @@
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-gray-700 mb-1.5">Webhook Secret</label>
-                    <input type="password" name="n8n_admin_webhook_secret" value="{{ $settings['n8n_admin_webhook_secret'] ?? '' }}"
-                        placeholder="secret key"
+                    <input type="password" name="n8n_admin_webhook_secret" value="" autocomplete="new-password" placeholder="Kosongkan jika tidak ingin mengubah"
                         class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 </div>
             </div>
@@ -122,7 +119,7 @@
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-gray-700 mb-1.5">API Key</label>
-                    <input type="password" name="dompetx_api_key" value="{{ $settings['dompetx_api_key'] ?? '' }}"
+                    <input type="password" name="dompetx_api_key" value="" autocomplete="new-password" placeholder="Kosongkan jika tidak ingin mengubah"
                         class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 </div>
                 <div>
@@ -160,7 +157,7 @@
             <div class="space-y-3">
                 <div>
                     <label class="block text-xs font-medium text-gray-700 mb-1.5">Access Token</label>
-                    <input type="password" name="threads_access_token" value="{{ $settings['threads_access_token'] ?? '' }}"
+                    <input type="password" name="threads_access_token" value="" autocomplete="new-password" placeholder="Kosongkan jika tidak ingin mengubah"
                         class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 </div>
                 <div>

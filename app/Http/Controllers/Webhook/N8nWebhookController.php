@@ -14,7 +14,7 @@ class N8nWebhookController extends Controller
         $secret   = Setting::get('n8n_webhook_secret', '');
         $incoming = $request->header('X-Wartix-Secret', '');
 
-        if ($secret && !hash_equals($secret, $incoming)) {
+        if (!$secret || !hash_equals($secret, $incoming)) {
             Log::warning('n8n webhook: invalid secret');
             return response()->json(['error' => 'Unauthorized'], 401);
         }

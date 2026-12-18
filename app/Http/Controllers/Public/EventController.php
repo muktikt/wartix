@@ -133,7 +133,12 @@ class EventController extends Controller
             'totalSlots'     => $totalSlots,
             'availableSlots' => $availableSlots,
             'eventStats'     => $eventStats,
-            'activeOrder'    => $activeOrder,
+            // The page only needs the code/status; never serialize the
+            // full order (identity, contact, tokens) to the browser.
+            'activeOrder'    => $activeOrder ? [
+                'order_code'   => $activeOrder->order_code,
+                'order_status' => $activeOrder->order_status,
+            ] : null,
             'fieldConfig'    => [
                 'platformsWithTitle'         => \App\Models\Order::PLATFORMS_WITH_TITLE,
                 'platformsWithGender'        => \App\Models\Order::PLATFORMS_WITH_GENDER,

@@ -31,7 +31,10 @@ class TicketCategory extends Model
             return null;
         }
 
-        $used = $this->orders()->whereNotIn('order_status', ['failed', 'cancelled'])->count();
+        // One slot per order/customer, regardless of ticket qty.
+        $used = $this->orders()->withoutGlobalScopes()
+            ->whereNotIn('order_status', ['failed', 'cancelled'])
+            ->count();
         return max(0, $this->slot_limit - $used);
     }
 }

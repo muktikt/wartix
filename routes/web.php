@@ -13,7 +13,9 @@ Route::get('/events/{slug}', [EventController::class, 'show'])->name('events.sho
 Route::post('/orders', [OrderController::class, 'store'])
     ->name('orders.store')
     ->middleware(['throttle:10,1', 'throttle:order-by-email']);
-Route::get('/order-success/{orderCode}', [OrderController::class, 'success'])->name('order.success');
+Route::get('/order-success/{orderCode}', [OrderController::class, 'success'])
+    ->middleware('throttle:30,1')
+    ->name('order.success');
 Route::get('/monitor', [RealtimeMonitorController::class, 'index'])->name('monitor');
 
 Route::get('/sitemap.xml', function () {
