@@ -1,4 +1,8 @@
 /** @type {import('tailwindcss').Config} */
+// Arah tampilan warindong.id (anti-slop, 23 Des 2026):
+// latar polos terang, ungu (indigo) hanya aksen solid untuk CTA utama,
+// link penting, dan fokus. Tanpa gradient/glow. Radius hemat: lg untuk
+// tombol/input, xl untuk kartu, full hanya untuk avatar/titik status.
 export default {
     content: [
         './resources/**/*.blade.php',
@@ -18,6 +22,10 @@ export default {
                     700: '#4338CA',
                     800: '#3730A3',
                 },
+            },
+            borderRadius: {
+                lg: '0.5rem',
+                xl: '0.75rem',
             },
         },
     },

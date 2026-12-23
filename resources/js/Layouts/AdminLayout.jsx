@@ -4,25 +4,25 @@ import { AnimatePresence, motion } from 'framer-motion';
 
 const NAV_GROUPS = [
     {
-        label: 'Main',
+        label: 'Utama',
         items: [
-            { name: 'admin.dashboard', label: 'Dashboard', match: 'admin.dashboard', icon: 'M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z' },
-            { name: 'admin.events.index', label: 'Events', match: 'admin.events.*', icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z' },
-            { name: 'admin.orders.index', label: 'Orders', match: 'admin.orders.*', icon: 'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z' },
+            { name: 'admin.dashboard', label: 'Dasbor', match: 'admin.dashboard', icon: 'M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z' },
+            { name: 'admin.events.index', label: 'Event', match: 'admin.events.*', icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z' },
+            { name: 'admin.orders.index', label: 'Order', match: 'admin.orders.*', icon: 'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z' },
         ],
     },
     {
         label: 'Monitor',
         items: [
-            { name: 'admin.monitor.index', label: 'Realtime Monitor', match: 'admin.monitor.*', icon: 'M13 10V3L4 14h7v7l9-11h-7z' },
-            { name: 'admin.reports.index', label: 'Reports', match: 'admin.reports.*', icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' },
+            { name: 'admin.monitor.index', label: 'Monitor', match: 'admin.monitor.*', icon: 'M13 10V3L4 14h7v7l9-11h-7z' },
+            { name: 'admin.reports.index', label: 'Laporan', match: 'admin.reports.*', icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' },
         ],
     },
     {
-        label: 'Settings',
+        label: 'Pengaturan',
         items: [
-            { name: 'admin.integrations.index', label: 'Integration', match: 'admin.integrations.*', icon: 'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1' },
-            { name: 'admin.statistics.index', label: 'Statistics', match: 'admin.statistics.*', icon: 'M11 3.055A9.001 9.001 0 1020.945 13H11V3.055zM20.488 9H15V3.512A9.025 9.025 0 0120.488 9z' },
+            { name: 'admin.integrations.index', label: 'Integrasi', match: 'admin.integrations.*', icon: 'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1' },
+            { name: 'admin.statistics.index', label: 'Statistik', match: 'admin.statistics.*', icon: 'M11 3.055A9.001 9.001 0 1020.945 13H11V3.055zM20.488 9H15V3.512A9.025 9.025 0 0120.488 9z' },
         ],
     },
 ];
@@ -69,7 +69,7 @@ export default function AdminLayout({ children, title }) {
 
     return (
         <>
-            <Head title={`${title ? title + ' - ' : ''}Warindong Admin`} />
+            <Head title={`${title ? title + ' - ' : ''}Admin warindong.id`} />
 
             <div className="flex h-screen overflow-hidden bg-gray-50">
                 {/* Backdrop for mobile */}
@@ -81,14 +81,14 @@ export default function AdminLayout({ children, title }) {
                             exit={{ opacity: 0 }}
                             transition={{ duration: 0.2 }}
                             onClick={() => setSidebarOpen(false)}
-                            className="fixed inset-0 z-30 bg-gray-900/50 backdrop-blur-sm md:hidden"
+                            className="fixed inset-0 z-30 bg-gray-900/50 md:hidden"
                         />
                     )}
                 </AnimatePresence>
 
                 {/* SIDEBAR */}
                 <aside
-                    className={`fixed inset-y-0 left-0 z-40 bg-white border-r border-gray-100 flex flex-col flex-shrink-0 transition-all duration-300 ease-in-out transform md:static ${
+                    className={`fixed inset-y-0 left-0 z-40 bg-white border-r border-gray-200 flex flex-col flex-shrink-0 transition-all duration-300 ease-in-out transform md:static ${
                         sidebarCollapsed ? 'md:w-16' : 'md:w-56'
                     } ${sidebarOpen ? 'translate-x-0 w-56' : '-translate-x-full md:translate-x-0'}`}
                 >
@@ -162,7 +162,7 @@ export default function AdminLayout({ children, title }) {
                                 <p className="text-xs text-gray-400 truncate">{admin?.role ?? 'admin'}</p>
                             </div>
                             <form onSubmit={logout} className={`${sidebarCollapsed ? 'md:hidden' : ''}`}>
-                                <button type="submit" className="text-gray-400 hover:text-red-500 transition-colors" title="Logout">
+                                <button type="submit" className="text-gray-400 hover:text-red-500 transition-colors" title="Keluar">
                                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
                                     </svg>
@@ -182,7 +182,7 @@ export default function AdminLayout({ children, title }) {
                             </svg>
                         </button>
 
-                        <h1 className="text-sm font-semibold text-gray-900 flex-1 truncate">{title ?? 'Dashboard'}</h1>
+                        <h1 className="text-sm font-semibold text-gray-900 flex-1 truncate">{title ?? 'Dasbor'}</h1>
 
                         <a
                             href={route('admin.notifications.index')}
@@ -195,9 +195,8 @@ export default function AdminLayout({ children, title }) {
                             <AnimatePresence>
                                 {unreadCount > 0 && (
                                     <motion.span
-                                        initial={{ scale: 0 }}
-                                        animate={{ scale: [1, 1.15, 1] }}
-                                        transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
+                                        initial={{ opacity: 0 }}
+                                        animate={{ opacity: 1 }}
                                         className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center px-1"
                                     >
                                         {unreadCount > 99 ? '99+' : unreadCount}
@@ -210,9 +209,9 @@ export default function AdminLayout({ children, title }) {
                     {/* Page Content — fades + slides in on every navigation */}
                     <motion.main
                         key={typeof window !== 'undefined' ? window.location.pathname : 'page'}
-                        initial={{ opacity: 0, y: 24 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        transition={{ duration: 0.2 }}
                         className="flex-1 overflow-y-auto p-5"
                     >
                         <AnimatePresence>

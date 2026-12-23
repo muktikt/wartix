@@ -25,6 +25,10 @@
     button, a, [role="button"] {
         touch-action: manipulation;
     }
+    a:focus-visible, button:focus-visible, [role="button"]:focus-visible {
+        outline: 2px solid #4f46e5;
+        outline-offset: 2px;
+    }
 }
 
 /* ============================================================
@@ -95,56 +99,10 @@
     }
 }
 
-@keyframes pulseSoft {
-    0%, 100% {
-        opacity: 1;
-        transform: scale(1);
-    }
-    50% {
-        opacity: .8;
-        transform: scale(1.02);
-    }
-}
 
-@keyframes float {
-    0%, 100% {
-        transform: translateY(0);
-    }
-    50% {
-        transform: translateY(-6px);
-    }
-}
 
-@keyframes shimmer {
-    0% {
-        background-position: -200% 0;
-    }
-    100% {
-        background-position: 200% 0;
-    }
-}
 
-@keyframes livePulse {
-    0%, 100% {
-        opacity: 1;
-        transform: scale(1);
-    }
-    50% {
-        opacity: 0.5;
-        transform: scale(1.6);
-    }
-}
 
-@keyframes ripple {
-    0% {
-        transform: scale(1);
-        opacity: 0.4;
-    }
-    100% {
-        transform: scale(2.4);
-        opacity: 0;
-    }
-}
 
 @keyframes slideRow {
     from {
@@ -168,28 +126,7 @@
     }
 }
 
-@keyframes borderGlow {
-    0%, 100% {
-        border-color: rgba(99, 102, 241, 0.15);
-        box-shadow: 0 0 0 0 rgba(99, 102, 241, 0);
-    }
-    50% {
-        border-color: rgba(99, 102, 241, 0.3);
-        box-shadow: 0 0 12px 0 rgba(99, 102, 241, 0.08);
-    }
-}
 
-@keyframes gradientShift {
-    0% {
-        background-position: 0% 50%;
-    }
-    50% {
-        background-position: 100% 50%;
-    }
-    100% {
-        background-position: 0% 50%;
-    }
-}
 
 /* ============================================================
    ANIMATION UTILITY CLASSES
@@ -220,11 +157,11 @@
 }
 
 .animate-pulse-soft {
-    animation: pulseSoft 3s ease-in-out infinite !important;
+    animation: none !important;
 }
 
 .animate-float {
-    animation: float 3s ease-in-out infinite !important;
+    animation: none !important;
 }
 
 .animate-slide-row {
@@ -256,32 +193,17 @@
    ============================================================ */
 
 .hover-lift {
-    transition: transform 0.22s var(--ease-out), box-shadow 0.22s var(--ease-out);
+    transition: border-color 0.16s ease, background-color 0.16s ease;
 }
 
 .hover-scale {
-    transition: transform 0.2s var(--ease-out);
+    transition: border-color 0.16s ease, background-color 0.16s ease;
 }
 
 .hover-glow {
-    transition: box-shadow 0.22s ease, border-color 0.22s ease;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
 }
 
-@media (hover: hover) and (pointer: fine) {
-    .hover-lift:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 12px 24px -8px rgba(99, 102, 241, 0.18), 0 6px 12px -4px rgba(0, 0, 0, 0.06);
-    }
-
-    .hover-scale:hover {
-        transform: scale(1.03);
-    }
-
-    .hover-glow:hover {
-        box-shadow: 0 0 20px rgba(99, 102, 241, 0.12), 0 4px 16px rgba(99, 102, 241, 0.08);
-        border-color: rgba(99, 102, 241, 0.3);
-    }
-}
 
 /* ============================================================
    BUTTON CLICK & ACTIVE STATES
@@ -301,12 +223,12 @@
 input, select, textarea {
     transition: border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
                 box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-                transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+                background-color 0.16s ease;
 }
 
 input:focus, select:focus, textarea:focus {
     border-color: #6366f1 !important;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15), 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.25) !important;
     outline: none !important;
 }
 
@@ -334,64 +256,13 @@ input:focus, select:focus, textarea:focus {
 }
 
 .live-indicator::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: 9999px;
-    background: inherit;
-    animation: ripple 1.8s ease-out infinite;
+    content: none;
 }
 
-/* ============================================================
-   FLOATING BUTTON WITH RIPPLE GLOW
-   ============================================================ */
-
-.float-btn-glow {
-    animation: float 3s ease-in-out infinite;
-}
-
-.float-btn-glow::before {
-    content: '';
-    position: absolute;
-    inset: -4px;
-    border-radius: 9999px;
-    background: inherit;
-    opacity: 0.3;
-    animation: ripple 2.2s ease-out infinite;
-    z-index: -1;
-}
-
-/* ============================================================
-   SHIMMER GRADIENT (for premium highlights)
-   ============================================================ */
-
-.shimmer-bg {
-    background: linear-gradient(
-        90deg,
-        rgba(99, 102, 241, 0.04) 25%,
-        rgba(99, 102, 241, 0.1) 50%,
-        rgba(99, 102, 241, 0.04) 75%
-    );
-    background-size: 200% 100%;
-    animation: shimmer 3s linear infinite;
-}
-
-/* ============================================================
-   ANIMATED GRADIENT BACKGROUND
-   ============================================================ */
-
-.animated-gradient {
-    background: linear-gradient(-45deg, #eef2ff, #e0e7ff, #f5f3ff, #ede9fe);
-    background-size: 400% 400%;
-    animation: gradientShift 8s ease infinite;
-}
-
-/* ============================================================
-   BORDER GLOW ANIMATION
-   ============================================================ */
-
-.border-glow {
-    animation: borderGlow 3s ease-in-out infinite;
+/* Utility lama dipertahankan sebagai no-op agar halaman Blade yang belum
+   disentuh tidak rusak; efek glow/gradient tidak lagi dipakai. */
+.float-btn-glow, .shimmer-bg, .animated-gradient, .border-glow {
+    animation: none;
 }
 
 /* ============================================================
@@ -526,26 +397,9 @@ input:focus, select:focus, textarea:focus {
    ============================================================ */
 
 .stat-card {
-    transition: transform 0.22s var(--ease-out),
-                box-shadow 0.22s var(--ease-out),
-                border-color 0.22s ease;
+    transition: border-color 0.16s ease;
 }
 
-@media (hover: hover) and (pointer: fine) {
-    .sidebar-link:hover {
-        transform: translateX(3px);
-    }
-
-    .sidebar-link:hover::before {
-        transform: translateY(-50%) scaleY(1);
-    }
-
-    .stat-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 8px 24px -8px rgba(99, 102, 241, 0.15);
-        border-color: rgba(99, 102, 241, 0.2);
-    }
-}
 
 /* ============================================================
    NOTIFICATION DOT PULSE
@@ -556,12 +410,7 @@ input:focus, select:focus, textarea:focus {
 }
 
 .notif-dot::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: 9999px;
-    background: #ef4444;
-    animation: livePulse 2s ease-in-out infinite;
+    content: none;
 }
 
 /* ============================================================
@@ -576,22 +425,9 @@ input:focus, select:focus, textarea:focus {
    TEXT GRADIENT SHINE ANIMATION
    ============================================================ */
 
-@keyframes textShine {
-    0% {
-        background-position: 0% 50%;
-    }
-    100% {
-        background-position: 200% 50%;
-    }
-}
 
 .animate-text-shine {
-    background: linear-gradient(to right, #4f46e5 20%, #9333ea 40%, #f43f5e 60%, #9333ea 80%, #4f46e5 100%);
-    background-size: 200% auto;
-    -webkit-background-clip: text;
-    text-fill-color: transparent;
-    -webkit-text-fill-color: transparent;
-    animation: textShine 6s linear infinite;
+    color: #4f46e5;
 }
 
 /* ============================================================
@@ -707,28 +543,26 @@ input:focus, select:focus, textarea:focus {
 }
 
 .swal2-confirm.wartix-swal-confirm-danger {
-    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%) !important;
+    background: #dc2626 !important;
     color: #ffffff !important;
-    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3) !important;
+    box-shadow: none !important;
     border: none !important;
 }
 .swal2-confirm.wartix-swal-confirm-danger:hover {
-    transform: translateY(-1px) !important;
-    box-shadow: 0 6px 16px rgba(239, 68, 68, 0.4) !important;
+    filter: brightness(0.94);
 }
 .swal2-confirm.wartix-swal-confirm-danger:active {
     transform: scale(0.97) !important;
 }
 
 .swal2-confirm.wartix-swal-confirm-primary {
-    background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%) !important;
+    background: #4f46e5 !important;
     color: #ffffff !important;
-    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3) !important;
+    box-shadow: none !important;
     border: none !important;
 }
 .swal2-confirm.wartix-swal-confirm-primary:hover {
-    transform: translateY(-1px) !important;
-    box-shadow: 0 6px 16px rgba(79, 70, 229, 0.4) !important;
+    filter: brightness(0.94);
 }
 .swal2-confirm.wartix-swal-confirm-primary:active {
     transform: scale(0.97) !important;

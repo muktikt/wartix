@@ -26,7 +26,7 @@
     {{-- Backdrop for mobile --}}
     <div x-show="sidebarOpen" 
          @click="sidebarOpen = false" 
-         class="fixed inset-0 z-30 bg-gray-900/50 backdrop-blur-sm md:hidden"
+         class="fixed inset-0 z-30 bg-gray-900/50 md:hidden"
          x-transition:enter="transition ease-out duration-300"
          x-transition:enter-start="opacity-0"
          x-transition:enter-end="opacity-100"
@@ -74,7 +74,7 @@
         {{-- Nav --}}
         <nav class="flex-1 py-3 overflow-y-auto">
             <div class="px-2 mb-1">
-                <p class="text-xs text-gray-400 uppercase tracking-wider px-2 mb-1" :class="{ 'md:hidden': sidebarCollapsed }">Main</p>
+                <p class="text-xs text-gray-400 uppercase tracking-wider px-2 mb-1" :class="{ 'md:hidden': sidebarCollapsed }">Utama</p>
                 <a href="{{ route('admin.dashboard') }}" title="Dashboard"
                     class="sidebar-link flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm transition-all
                     {{ request()->routeIs('admin.dashboard') ? 'bg-indigo-50 text-indigo-600 font-medium' : 'text-gray-600 hover:bg-gray-50' }}"
@@ -83,7 +83,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
                     </svg>
-                    <span :class="{ 'md:hidden': sidebarCollapsed }">Dashboard</span>
+                    <span :class="{ 'md:hidden': sidebarCollapsed }">Dasbor</span>
                 </a>
                 <a href="{{ route('admin.events.index') }}" title="Events"
                     class="sidebar-link flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm transition-all
@@ -93,7 +93,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                     </svg>
-                    <span :class="{ 'md:hidden': sidebarCollapsed }">Events</span>
+                    <span :class="{ 'md:hidden': sidebarCollapsed }">Event</span>
                 </a>
                 <a href="{{ route('admin.orders.index') }}" title="Orders"
                     class="sidebar-link flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm transition-all
@@ -103,7 +103,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
                     </svg>
-                    <span :class="{ 'md:hidden': sidebarCollapsed }">Orders</span>
+                    <span :class="{ 'md:hidden': sidebarCollapsed }">Order</span>
                 </a>
             </div>
 
@@ -117,7 +117,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M13 10V3L4 14h7v7l9-11h-7z"/>
                     </svg>
-                    <span :class="{ 'md:hidden': sidebarCollapsed }">Realtime Monitor</span>
+                    <span :class="{ 'md:hidden': sidebarCollapsed }">Monitor</span>
                 </a>
                 <a href="{{ route('admin.reports.index') }}" title="Reports"
                     class="sidebar-link flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm transition-all
@@ -127,13 +127,13 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
                     </svg>
-                    <span :class="{ 'md:hidden': sidebarCollapsed }">Reports</span>
+                    <span :class="{ 'md:hidden': sidebarCollapsed }">Laporan</span>
                 </a>
 
             </div>
 
             <div class="px-2 mt-3 mb-1">
-                <p class="text-xs text-gray-400 uppercase tracking-wider px-2 mb-1" :class="{ 'md:hidden': sidebarCollapsed }">Settings</p>
+                <p class="text-xs text-gray-400 uppercase tracking-wider px-2 mb-1" :class="{ 'md:hidden': sidebarCollapsed }">Pengaturan</p>
                 <a href="{{ route('admin.integrations.index') }}" title="Integration"
                     class="sidebar-link flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm transition-all
                     {{ request()->routeIs('admin.integrations.*') ? 'bg-indigo-50 text-indigo-600 font-medium' : 'text-gray-600 hover:bg-gray-50' }}"
@@ -142,7 +142,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
                     </svg>
-                    <span :class="{ 'md:hidden': sidebarCollapsed }">Integration</span>
+                    <span :class="{ 'md:hidden': sidebarCollapsed }">Integrasi</span>
                 </a>
                 <a href="{{ route('admin.statistics.index') }}" title="Statistics"
                     class="sidebar-link flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm transition-all
@@ -154,7 +154,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/>
                     </svg>
-                    <span :class="{ 'md:hidden': sidebarCollapsed }">Statistics</span>
+                    <span :class="{ 'md:hidden': sidebarCollapsed }">Statistik</span>
                 </a>
             </div>
         </nav>
@@ -224,7 +224,7 @@
         {{-- Page Content --}}
         <main class="flex-1 overflow-y-auto p-5 animate-fade-in-up">
             @if(session('success'))
-                <div class="mb-4 bg-emerald-50/80 backdrop-blur border border-emerald-200/80 text-emerald-800 text-sm px-4 py-3 rounded-2xl flex items-center gap-3 shadow-sm animate-fade-in-down">
+                <div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm px-4 py-3 rounded-lg flex items-center gap-3">
                     <svg class="w-5 h-5 text-emerald-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>
@@ -232,7 +232,7 @@
                 </div>
             @endif
             @if(session('error'))
-                <div class="mb-4 bg-rose-50/80 backdrop-blur border border-rose-200/80 text-rose-800 text-sm px-4 py-3 rounded-2xl flex items-center gap-3 shadow-sm animate-fade-in-down">
+                <div class="mb-4 bg-rose-50 border border-rose-200 text-rose-800 text-sm px-4 py-3 rounded-lg flex items-center gap-3">
                     <svg class="w-5 h-5 text-rose-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>

@@ -12,8 +12,8 @@ const STATUS_LABEL = {
 
 function TcModal({ onClose }) {
     return (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm transition-all duration-300">
-            <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60">
+            <div className="bg-white rounded-xl max-w-sm w-full p-6">
                 <div className="flex items-center justify-center w-12 h-12 mx-auto mb-4 bg-amber-50 rounded-full text-amber-500">
                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
@@ -186,7 +186,7 @@ export default function EventShow({ event, totalSlots, availableSlots, eventStat
 
                     {/* Left */}
                     <div className="md:col-span-2 space-y-6 md:h-full md:overflow-y-auto md:pr-4">
-                        <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-indigo-900 to-purple-900 aspect-video flex items-center justify-center">
+                        <div className="rounded-xl overflow-hidden bg-gray-900 aspect-video flex items-center justify-center">
                             {event.banner_image ? (
                                 <img src={`/storage/${event.banner_image}`} loading="lazy" decoding="async" className="w-full h-full object-cover" alt={event.title} />
                             ) : (
@@ -217,7 +217,7 @@ export default function EventShow({ event, totalSlots, availableSlots, eventStat
                             </div>
 
                             {event.status !== 'finished' && totalSlots !== null && (
-                                <div className="mb-4 p-3 bg-gradient-to-br from-indigo-50 to-indigo-100/40 border border-indigo-100/60 rounded-xl flex items-center justify-between">
+                                <div className="mb-4 p-3 bg-gray-50 border border-gray-200 rounded-lg flex items-center justify-between">
                                     <div>
                                         <span className="text-[10px] font-semibold text-indigo-500 uppercase tracking-wider block">Slot Tersedia</span>
                                         <div className="flex items-baseline gap-1">
@@ -226,7 +226,7 @@ export default function EventShow({ event, totalSlots, availableSlots, eventStat
                                         </div>
                                     </div>
                                     <div className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${availableSlots > 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}`}>
-                                        <span className={`w-1.5 h-1.5 rounded-full ${availableSlots > 0 ? 'bg-emerald-500' : 'bg-rose-500'} animate-pulse`}></span>
+                                        <span className={`w-1.5 h-1.5 rounded-full ${availableSlots > 0 ? 'bg-emerald-500' : 'bg-rose-500'}`}></span>
                                         {availableSlots > 0 ? 'Tersedia' : 'Penuh'}
                                     </div>
                                 </div>
@@ -270,7 +270,7 @@ export default function EventShow({ event, totalSlots, availableSlots, eventStat
                             <div className="bg-white border border-gray-100 rounded-2xl p-5">
                                 <div className="flex items-center gap-2 mb-5">
                                     <h3 className="text-sm font-semibold text-gray-900">Hasil Event</h3>
-                                    <span className="ml-auto text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full font-medium">Finished</span>
+                                    <span className="ml-auto text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full font-medium">Selesai</span>
                                 </div>
                                 <div className="space-y-3 mb-5">
                                     <div className="bg-indigo-50 rounded-xl p-4">
@@ -283,8 +283,8 @@ export default function EventShow({ event, totalSlots, availableSlots, eventStat
                                         <span className="text-2xl font-bold text-green-900">{Number(eventStats.success_accounts).toLocaleString('id-ID')}</span>
                                         <span className="text-xs text-green-400 ml-1">akun</span>
                                     </div>
-                                    <div className="bg-gradient-to-br from-amber-50 to-orange-50 rounded-xl p-4">
-                                        <span className="text-[10px] font-semibold text-amber-500 uppercase tracking-wider block mb-1">Success Rate</span>
+                                    <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                                        <span className="text-[10px] font-semibold text-amber-500 uppercase tracking-wider block mb-1">Tingkat keberhasilan</span>
                                         <div className="flex items-baseline gap-1">
                                             <span className="text-2xl font-bold text-amber-900">{eventStats.success_rate}</span>
                                             <span className="text-sm font-semibold text-amber-600">%</span>
@@ -355,7 +355,7 @@ export default function EventShow({ event, totalSlots, availableSlots, eventStat
                             </div>
                         ) : (
                             <div className="bg-white border border-gray-100 rounded-2xl p-5">
-                                <h3 className="text-sm font-semibold text-gray-900 mb-4">Form Order</h3>
+                                <h3 className="text-sm font-semibold text-gray-900 mb-4">Form order</h3>
 
                                 <form onSubmit={submit} encType="multipart/form-data">
                                     {(clientError || Object.keys(form.errors).length > 0) && (
@@ -370,14 +370,14 @@ export default function EventShow({ event, totalSlots, availableSlots, eventStat
 
                                     {/* Sale Phase */}
                                     <div className="mb-3">
-                                        <label className="block text-xs font-medium text-gray-700 mb-1.5">Sale Phase</label>
+                                        <label className="block text-xs font-medium text-gray-700 mb-1.5">Fase penjualan</label>
                                         <select
                                             required
                                             value={form.data.sale_phase_id}
                                             onChange={(e) => form.setData('sale_phase_id', e.target.value)}
                                             className="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                         >
-                                            <option value="">Pilih sale phase</option>
+                                            <option value="">Pilih fase penjualan</option>
                                             {event.sale_phases?.map((phase) => (
                                                 phase.slot_limit !== null ? (
                                                     phase.available_slots > 0 ? (
@@ -506,9 +506,9 @@ export default function EventShow({ event, totalSlots, availableSlots, eventStat
 
                                     {platformFields.gender && (
                                         <div className="mb-3">
-                                            <label className="block text-xs font-medium text-gray-700 mb-1.5">Gender <span className="text-red-500">*</span></label>
+                                            <label className="block text-xs font-medium text-gray-700 mb-1.5">Jenis kelamin <span className="text-red-500">*</span></label>
                                             <select required value={form.data.gender} onChange={(e) => form.setData('gender', e.target.value)} className="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                                                <option value="">Pilih gender</option>
+                                                <option value="">Pilih jenis kelamin</option>
                                                 {Object.entries(fieldConfig.genderOptions).map(([value, label]) => (
                                                     <option key={value} value={value}>{label}</option>
                                                 ))}
